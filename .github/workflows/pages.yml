@@ -16,10 +16,6 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,14 +26,13 @@ jobs:
       - run: npm run build
       - uses: actions/configure-pages@v5
         if: github.event_name != 'pull_request'
-        with:
-          enablement: true   # turn Pages on (source: GitHub Actions) on the first deploy
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:
           path: dist
 
   deploy:
+    # Pages must already be on, with Source set to "GitHub Actions" (Settings → Pages).
     if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
