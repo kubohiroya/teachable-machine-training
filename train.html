@@ -47,13 +47,17 @@ h1{font-size:1.25rem;margin:0 0 14px}
 .iconbtn{width:44px;height:44px;border:0;border-radius:50%;background:var(--acc);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;padding:0}
 .iconbtn[hidden]{display:none}
 .iconbtn.sub{background:var(--card);color:var(--fg);border:1px solid var(--line)}
-#cfgBtn{width:auto;border-radius:22px;padding:0 14px;font-size:15px;font-weight:600;gap:2px}
+#cfgBtn{width:auto;border-radius:22px;padding:0 14px;font-size:15px;font-weight:600;gap:6px}
+.caret{display:inline-block;font-size:.75em;transition:transform .15s}
+#cfgBtn[aria-expanded="true"] .caret{transform:rotate(180deg)}
+#trainCfgBtn[aria-expanded="true"] .caret{transform:rotate(180deg)}
 .iconbtn:disabled{opacity:.4;cursor:default}
 .icon-trash{border:0;background:none;color:var(--rec);cursor:pointer;padding:6px;line-height:0;border-radius:8px}
 .icon-trash:hover{background:rgba(255,59,48,.1)}
 .icon-plain{border:0;background:none;color:var(--acc);cursor:pointer;padding:6px;font-size:16px;line-height:1;border-radius:8px}
 .pill{border:0;border-radius:999px;padding:6px 14px;background:var(--acc);color:#fff;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
 .primary{border:0;border-radius:12px;padding:12px 18px;background:var(--acc);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.primary:disabled{background:var(--line);color:var(--sub);opacity:1;cursor:not-allowed}
 #dlgClose{border:1px solid var(--acc);border-radius:10px;padding:7px 16px}
 .ghost{border:0;background:none;color:var(--acc);font:inherit;cursor:pointer;padding:8px 10px}
 .link{border:0;background:none;color:var(--acc);font:inherit;cursor:pointer;padding:4px 2px}
@@ -82,6 +86,8 @@ summary{cursor:pointer;color:var(--sub);font-size:.9rem}
 
 .cfgrow{display:flex;gap:12px 16px;flex-wrap:wrap;align-items:center;font-size:.9rem}
 .chk,.fieldinline{display:flex;align-items:center;gap:6px}
+.chk.field{justify-content:flex-start;gap:8px;align-items:flex-start;text-align:left}
+.chk input{width:auto;margin:3px 0 0;flex:none;padding:0;border:0}
 select,#modelName{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg)}
 #modelName{width:170px}
 .preview{margin-top:12px;padding:12px;border:1px solid var(--acc);border-radius:12px}
@@ -132,7 +138,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
       <div class="row" style="margin-top:10px;justify-content:center">
         <button id="startBtn" class="iconbtn" aria-label="カメラを開始" title="カメラを開始"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
         <button id="stopBtn" class="iconbtn sub" aria-label="カメラを停止" title="カメラを停止" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
-        <button id="cfgBtn" class="iconbtn sub" aria-label="撮影の設定" title="撮影の設定" aria-expanded="false"><span id="cfgName">標準</span>⚙️</button>
+        <button id="cfgBtn" class="iconbtn sub" aria-label="撮影の設定" title="撮影の設定" aria-expanded="false">⚙️ <span id="cfgName">標準</span> <span class="caret" aria-hidden="true">▼</span></button>
         <span id="camInfo" class="muted"></span>
       </div>
       <div id="cfgPanel" class="cfg" hidden>
@@ -178,6 +184,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     </div>
     <div class="row" style="margin-top:12px">
       <button id="trainBtn" class="primary" disabled>モデルを学習</button>
+      <button id="trainCfgBtn" class="iconbtn sub" aria-expanded="false" style="width:auto;border-radius:22px;padding:0 14px;font-size:15px;font-weight:600;gap:6px"><span>⚙️ 学習設定</span> <span class="caret" aria-hidden="true">▼</span></button>
       <span id="trainInfo" class="muted">クラスが2つ以上、どのクラスも1サンプル以上で学習できます</span>
     </div>
     <div class="prow" id="trainRow" hidden><progress id="prog" max="1" value="0"></progress><span id="progTxt" class="muted"></span><button id="trainCancel" class="link danger" hidden>キャンセル</button></div>
@@ -189,13 +196,12 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
         <span id="destInfo" class="muted"></span>
       </div>
     </div>
-    <details>
-      <summary>詳細設定</summary>
+    <div id="trainCfgPanel" class="cfg" hidden>
       <div class="field">エポック数 <input type="number" id="epochs" value="50" min="1" max="500"></div>
       <div class="field">学習率 <input type="number" id="lr" value="0.001" step="0.0001" min="0.00001"></div>
       <div class="field">バッチサイズ <input type="number" id="batch" value="16" min="1" max="256"></div>
       <div class="field">隠れ層のユニット数 <input type="number" id="units" value="100" min="8" max="512"></div>
-    </details>
+    </div>
   </section>
 
   <section class="card">
@@ -740,6 +746,18 @@ function setCountdown(text) {
   el.hidden = !text;
 }
 
+// the record button while capturing: hands-free shows a stop control, hold-to-record shows the count
+function recLabel() {
+  const s = recSession;
+  if (!s) return;
+  if (s.handsFree) {
+    $('dlgRec').textContent = `⏹ 停止（${s.captured}/${s.count}）`;
+    $('dlgRec').classList.add('stop');
+  } else {
+    $('dlgRec').textContent = `⏺ 撮影中 ${s.captured}`;
+  }
+}
+
 // one frame while recording: countdown, then save a sample (with a pose, or without one when 'poseOnly' is off)
 function recordFrame(pose, posenetOutput) {
     const now = performance.now(), s = recSession, c = getCfg();
@@ -759,12 +777,7 @@ function recordFrame(pose, posenetOutput) {
         refresh();
       }
       $('hint').textContent = `撮影中：${recording.name}　${s.captured}${s.count ? '/' + s.count : ''}`;
-      if (s.handsFree) {
-        $('dlgRec').textContent = `⏹ 停止（${s.captured}/${s.count}）`;
-        $('dlgRec').classList.add('stop');
-      } else {
-        $('dlgRec').textContent = `⏺ 撮影中 ${s.captured}`;
-      }
+      recLabel();
       $('hint').style.background = colorOf(recording.name);
     } else {
       $('hint').textContent = `撮影完了：${recording.name}　${s.captured}枚`;
@@ -785,6 +798,7 @@ async function tick() {
       $('dlgRec').textContent = `撮影：開始まであと${Math.ceil(d - waited)}秒`;
     } else {
       setCountdown(null);
+      recLabel();   // also when no pose is found, so the button does not keep the countdown text
     }
   }
   const { pose, posenetOutput } = await tp.estimatePose(view, false);
@@ -1221,6 +1235,11 @@ function initCfgUI() {
     : { ...PRESETS.std, poseOnly: true };
   setFields(cfg);
   renderCfg();
+  $('trainCfgBtn').addEventListener('click', () => {
+    const p = $('trainCfgPanel');
+    p.hidden = !p.hidden;
+    $('trainCfgBtn').setAttribute('aria-expanded', String(!p.hidden));
+  });
   $('cfgBtn').addEventListener('click', () => {
     const p = $('cfgPanel');
     p.hidden = !p.hidden;
