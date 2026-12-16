@@ -48,12 +48,14 @@ h1{font-size:1.25rem;margin:0 0 14px}
 .icon-plain{border:0;background:none;color:var(--acc);cursor:pointer;padding:6px;font-size:16px;line-height:1;border-radius:8px}
 .pill{border:0;border-radius:999px;padding:6px 14px;background:var(--acc);color:#fff;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
 .primary{border:0;border-radius:12px;padding:12px 18px;background:var(--acc);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+#dlgClose{border:1px solid var(--acc);border-radius:10px;padding:7px 16px}
 .ghost{border:0;background:none;color:var(--acc);font:inherit;cursor:pointer;padding:8px 10px}
 .link{border:0;background:none;color:var(--acc);font:inherit;cursor:pointer;padding:4px 2px}
 .link.danger{color:var(--rec)}
 button:disabled{opacity:.4;cursor:default}
 .recbtn{width:100%;padding:16px 8px;border:2px solid var(--rec);border-radius:14px;background:var(--card);color:var(--rec);font:inherit;font-size:1.1rem;font-weight:700;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
 .recbtn.on{background:var(--rec);color:#fff}
+.recbtn.stop{background:var(--fg);color:var(--card);border-color:var(--fg)}
 .hintsmall{font-size:.8rem;color:var(--sub);margin:6px 0 12px;text-align:center}
 
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -133,7 +135,7 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
         </div>
         <div class="field">開始遅延（秒） <input type="number" id="cfgDelay" min="0" max="30" step="0.5"></div>
         <div class="field">撮影FPS（枚/秒） <input type="number" id="cfgFps" min="0.1" max="10" step="0.1"></div>
-        <div class="field">撮影枚数（1回の撮影） <input type="number" id="cfgCount" min="1" max="200" step="1"></div>
+        <div class="field">撮影枚数（1回の撮影） <input type="number" id="cfgCount" min="0" max="200" step="1" placeholder="0"></div>
         <p class="muted" style="margin:8px 0 0">現在の値：<span id="cfgSummary"></span></p>
       </div>
       <div id="viewWrap" style="margin-top:12px">
@@ -203,7 +205,7 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
   </div>
   <div class="dlg-body">
     <button id="dlgRec" class="recbtn" aria-label="撮影（押している間）">🔴 撮影</button>
-    <p class="hintsmall">押している間、撮影します。撮影したポーズは下に並びます。</p>
+    <p class="hintsmall" id="recHint">押している間、撮影します。撮影したポーズは下に並びます。</p>
     <div id="dlgGrid" class="thumbs"></div>
     <p id="dlgEmpty" class="empty" hidden>まだ撮影がありません</p>
   </div>
@@ -533,19 +535,24 @@ function startRec(c) {
   if (!c) return;
   if (!running) { setStatus('先にカメラを開始してください'); return; }
   recording = c;
-  recSession = { armedAt: performance.now(), captured: 0, last: 0 };
+  const cf = getCfg();
+  recSession = { armedAt: performance.now(), captured: 0, last: 0, count: cf.count, handsFree: cf.count >= 1 };
   $('dlgRec').classList.add('on');
   $('dlgRec').textContent = '⏺ 撮影中';
 }
 function stopRec() {
   recording = null; recSession = null;
-  $('dlgRec').classList.remove('on');
+  $('dlgRec').classList.remove('on', 'stop');
   $('dlgRec').textContent = '🔴 撮影';
   refresh();
 }
 const recBtn = $('dlgRec');
-recBtn.addEventListener('pointerdown', e => { e.preventDefault(); startRec(dlgClass); });
-['pointerup', 'pointerleave', 'pointercancel'].forEach(t => recBtn.addEventListener(t, () => { if (recording) stopRec(); }));
+recBtn.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (recording && recSession && recSession.handsFree) { stopRec(); return; }   // second press cancels hands-free
+  startRec(dlgClass);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(t => recBtn.addEventListener(t, () => { if (recording && recSession && !recSession.handsFree) stopRec(); }));
 
 // ---- confirmation dialog
 let confirmFn = null;
@@ -674,7 +681,10 @@ async function tick() {
   // drawn before the await so the countdown stays on screen while the pose is estimated
   if (recording && recSession) {
     const waited = (performance.now() - recSession.armedAt) / 1000, d = getCfg().delay;
-    if (waited < d) drawOverlay(`撮影開始まであと${Math.ceil(d - waited)}秒`);
+    if (waited < d) {
+      drawOverlay(`撮影開始まであと${Math.ceil(d - waited)}秒`);
+      $('dlgRec').textContent = `撮影：開始まであと${Math.ceil(d - waited)}秒`;
+    }
   }
   const { pose, posenetOutput } = await tp.estimatePose(view, false);
   drawPose(pose);
@@ -685,7 +695,7 @@ async function tick() {
       if (waited < c.delay) {
         $('hint').textContent = '';   // the countdown is drawn on the camera image instead
         $('hint').style.background = '';
-      } else if (s.captured < c.count) {
+      } else if (s.count === 0 || s.captured < s.count) {
         if (now - s.last >= 1000 / c.fps) {
           recording.samples.push({
             x: new Float32Array(posenetOutput),
@@ -695,11 +705,18 @@ async function tick() {
           s.captured++; s.last = now;
           refresh();
         }
-        $('hint').textContent = `撮影中：${recording.name}　${s.captured}/${c.count}`;
+        $('hint').textContent = `撮影中：${recording.name}　${s.captured}${s.count ? '/' + s.count : ''}`;
+        if (s.handsFree) {
+          $('dlgRec').textContent = `⏹ 停止（${s.captured}/${s.count}）`;
+          $('dlgRec').classList.add('stop');
+        } else {
+          $('dlgRec').textContent = `⏺ 撮影中 ${s.captured}`;
+        }
         $('hint').style.background = colorOf(recording.name);
       } else {
         $('hint').textContent = `撮影完了：${recording.name}　${s.captured}枚`;
         $('hint').style.background = colorOf(recording.name);
+        if (s.handsFree) stopRec();   // hands-free: finished after the set number of frames
       }
     } else if (trained && $('optPreview').checked) {
       // preview after training: top class and confidence on the camera, plus the per-class bars
@@ -1052,7 +1069,7 @@ function applyProject(d) {
   }));
   classes = next;
   colorNext = d.colorNext || classes.length;
-  if (d.cfg) { cfg = { delay: num(d.cfg.delay, 0, 30, 5), fps: num(d.cfg.fps, 0.1, 10, 0.5), count: Math.round(num(d.cfg.count, 1, 200, 20)) }; setFields(cfg); renderCfg(); }
+  if (d.cfg) { cfg = { delay: num(d.cfg.delay, 0, 30, 5), fps: num(d.cfg.fps, 0.1, 10, 0.5), count: countOf(d.cfg.count) }; setFields(cfg); renderCfg(); }
   const o = d.options || {};
   $('optPreview').checked = o.preview !== false;
   if (o.dest) $('optDest').value = o.dest;
@@ -1092,18 +1109,26 @@ $('projFile').addEventListener('change', async e => {
 // ---- capture settings (⚙️): start delay, frames per second, frames per press. Presets or manual values.
 const num = (v, min, max, def) => { const n = +v; return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
 function getCfg() { return cfg; }
+// 0 or empty: hold the button to record; 1 or more: one press records that many frames hands-free
+function countOf(v) {
+  const n = Math.round(Number(String(v).trim() === '' ? 0 : v));
+  return Number.isFinite(n) ? Math.min(200, Math.max(0, n)) : 0;
+}
 function readFields() {
   return {
     delay: num($('cfgDelay').value, 0, 30, 5),
     fps: num($('cfgFps').value, 0.1, 10, 0.5),
-    count: Math.round(num($('cfgCount').value, 1, 200, 20))
+    count: countOf($('cfgCount').value)
   };
 }
 function setFields(v) {
-  $('cfgDelay').value = v.delay; $('cfgFps').value = v.fps; $('cfgCount').value = v.count;
+  $('cfgDelay').value = v.delay; $('cfgFps').value = v.fps; $('cfgCount').value = v.count || '';
 }
 function renderCfg() {
-  $('cfgSummary').textContent = `開始遅延:${cfg.delay}秒　撮影FPS:${cfg.fps}　撮影枚数:${cfg.count}`;
+  $('recHint').textContent = cfg.count >= 1
+    ? `1回押すと${cfg.count}枚を自動で撮影します。撮影中にもう1回押すと途中で止まります。撮影したポーズは下に並びます。`
+    : '押している間、撮影します。撮影したポーズは下に並びます。';
+  $('cfgSummary').textContent = `開始遅延:${cfg.delay}秒　撮影FPS:${cfg.fps}　撮影枚数:${cfg.count ? cfg.count : '押している間'}`;
   const key = Object.keys(PRESETS).find(k => PRESETS[k].delay === cfg.delay && PRESETS[k].fps === cfg.fps && PRESETS[k].count === cfg.count);
   $('preset').value = key || 'custom';
   $('cfgName').textContent = key ? PRESET_LABEL[key] : 'カスタム';
@@ -1113,7 +1138,7 @@ function initCfgUI() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); } catch (e) {}
   cfg = saved && typeof saved === 'object'
-    ? { delay: num(saved.delay, 0, 30, 5), fps: num(saved.fps, 0.1, 10, 0.5), count: Math.round(num(saved.count, 1, 200, 20)) }
+    ? { delay: num(saved.delay, 0, 30, 5), fps: num(saved.fps, 0.1, 10, 0.5), count: countOf(saved.count) }
     : { ...PRESETS.std };
   setFields(cfg);
   renderCfg();
