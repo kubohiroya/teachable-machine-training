@@ -198,9 +198,8 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
       <i class="dot" id="dlgDot"></i>
       <span class="dlg-name" id="dlgName"></span>
       <input type="text" id="dlgNameInput" class="dlg-name-input" maxlength="20" aria-label="クラス名" hidden>
-      <button class="icon-plain" id="dlgRename" aria-label="クラス名を編集" title="クラス名を編集">✏️</button>
+      <button class="icon-plain" id="dlgRename" aria-label="クラス名を編集" title="クラス名を編集"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg></button>
     </div>
-    <button class="ghost" id="dlgClose">閉じる</button>
   </div>
   <div class="dlg-body">
     <button id="dlgRec" class="recbtn" aria-label="撮影（押している間）">🔴 撮影</button>
@@ -219,6 +218,7 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
   </div>
   <div class="dlg-foot">
     <button class="link danger" id="dlgDelClass">🗑️ このクラスを削除</button>
+    <button class="ghost" id="dlgClose">閉じる</button>
   </div>
 </div>
 
