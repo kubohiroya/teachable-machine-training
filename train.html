@@ -39,6 +39,7 @@ h1{font-size:1.25rem;margin:0 0 14px}
 
 /* buttons */
 .iconbtn{width:44px;height:44px;border:0;border-radius:50%;background:var(--acc);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;padding:0}
+.iconbtn[hidden]{display:none}
 .iconbtn.sub{background:var(--card);color:var(--fg);border:1px solid var(--line)}
 #cfgBtn{width:auto;border-radius:22px;padding:0 14px;font-size:15px;font-weight:600;gap:2px}
 .iconbtn:disabled{opacity:.4;cursor:default}
@@ -117,6 +118,7 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
       <p class="step"><span class="n">1</span>カメラで確認する</p>
       <div class="row" style="margin-top:10px">
         <button id="startBtn" class="iconbtn" aria-label="カメラを開始" title="カメラを開始"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+        <button id="stopBtn" class="iconbtn sub" aria-label="カメラを停止" title="カメラを停止" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
         <button id="cfgBtn" class="iconbtn sub" aria-label="撮影の設定" title="撮影の設定" aria-expanded="false"><span id="cfgName">標準</span>⚙️</button>
         <span id="camInfo" class="muted"></span>
       </div>
@@ -131,7 +133,7 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
         </div>
         <div class="field">開始遅延（秒） <input type="number" id="cfgDelay" min="0" max="30" step="0.5"></div>
         <div class="field">撮影FPS（枚/秒） <input type="number" id="cfgFps" min="0.1" max="10" step="0.1"></div>
-        <div class="field">撮影枚数（1回の録画） <input type="number" id="cfgCount" min="1" max="200" step="1"></div>
+        <div class="field">撮影枚数（1回の撮影） <input type="number" id="cfgCount" min="1" max="200" step="1"></div>
         <p class="muted" style="margin:8px 0 0">現在の値：<span id="cfgSummary"></span></p>
       </div>
       <div id="viewWrap" style="margin-top:12px">
@@ -143,10 +145,10 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 
   <section class="card">
     <div class="head">
-      <p class="step"><span class="n">2</span>クラスを作って録画する</p>
+      <p class="step"><span class="n">2</span>クラスを作って撮影する</p>
       <button id="addClass" class="pill">＋ 追加</button>
     </div>
-    <p class="muted" style="margin:0 0 10px">クラス名を押すと、録画・名前の編集・削除ができます。</p>
+    <p class="muted" style="margin:0 0 10px">クラス名を押すと、撮影・名前の編集・削除ができます。</p>
     <div id="classes" class="classes"></div>
   </section>
 
@@ -181,7 +183,7 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 
   <section class="card">
     <p class="step" style="margin-bottom:10px"><span class="n">4</span>保存する</p>
-    <p class="muted" style="line-height:1.5;margin:0 0 12px">クラス、録画したポーズのサンプル、撮影と学習の設定をまとめて保存します。読み込むと、録画し直さずに続きから作業できます。</p>
+    <p class="muted" style="line-height:1.5;margin:0 0 12px">クラス、撮影したポーズのサンプル、撮影と学習の設定をまとめて保存します。読み込むと、撮影し直さずに続きから作業できます。</p>
     <div class="row"><button id="projSave" class="primary">保存（ファイル）</button></div>
     <div class="row" style="margin-top:12px"><label class="muted">読み込み：<input type="file" id="projFile" accept=".json,application/json"></label></div>
     <div id="status"></div>
@@ -201,10 +203,10 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
     <button class="ghost" id="dlgClose">閉じる</button>
   </div>
   <div class="dlg-body">
-    <button id="dlgRec" class="recbtn" aria-label="録画（押している間）">🔴 録画</button>
-    <p class="hintsmall">押している間、録画します。録画したポーズは下に並びます。</p>
+    <button id="dlgRec" class="recbtn" aria-label="撮影（押している間）">🔴 撮影</button>
+    <p class="hintsmall">押している間、撮影します。撮影したポーズは下に並びます。</p>
     <div id="dlgGrid" class="thumbs"></div>
-    <p id="dlgEmpty" class="empty" hidden>まだ録画がありません</p>
+    <p id="dlgEmpty" class="empty" hidden>まだ撮影がありません</p>
   </div>
   <div class="dlg-foot">
     <span id="dlgCount" class="muted"></span>
@@ -396,9 +398,15 @@ function closeDlg() {
   placeDetail();
 }
 
-function drawThumb(canvas, kp) {
+function drawThumb(canvas, kp, img) {
   const S = canvas.width, c = canvas.getContext('2d');
   c.fillStyle = '#111'; c.fillRect(0, 0, S, S);
+  if (img) {                                  // the saved frame already has the skeleton drawn on it
+    const im = new Image();
+    im.onload = () => c.drawImage(im, 0, 0, S, S);
+    im.src = img;
+    return;
+  }
   const P = i => [kp[i * 3] * S, kp[i * 3 + 1] * S, kp[i * 3 + 2]];
   c.lineWidth = S / 60; c.strokeStyle = '#0af';
   for (const [a, b] of EDGES) {
@@ -431,7 +439,7 @@ function renderSamples() {
     t.className = 'thumb';
     const cv = document.createElement('canvas');
     cv.width = 220; cv.height = 220;
-    drawThumb(cv, s.kp);
+    drawThumb(cv, s.kp, s.img);
     const mark = document.createElement('span');
     mark.className = 'mark'; mark.textContent = '✓';
     t.classList.toggle('sel', selected.has(s));
@@ -478,7 +486,7 @@ $('dlgDelSel').addEventListener('click', () => {
 });
 $('dlgClearAll').addEventListener('click', () => {
   const c = dlgClass; if (!c) return;
-  confirmAsk(`「${c.name}」の録画 ${c.samples.length} サンプルをすべて削除します。`, () => {
+  confirmAsk(`「${c.name}」の撮影 ${c.samples.length} サンプルをすべて削除します。`, () => {
     c.samples = []; selected = new Set(); trained = false; refresh();
   });
 });
@@ -486,7 +494,7 @@ $('dlgClearAll').addEventListener('click', () => {
 // delete the class shown in the dialog
 $('dlgDelClass').addEventListener('click', () => {
   const c = dlgClass; if (!c) return;
-  confirmAsk(`「${c.name}」を削除します。録画したサンプルもすべて消えます。`, () => {
+  confirmAsk(`「${c.name}」を削除します。撮影したサンプルもすべて消えます。`, () => {
     if (recording === c) stopRec();
     classes = classes.filter(x => x !== c);
     trained = false;
@@ -527,12 +535,12 @@ function startRec(c) {
   recording = c;
   recSession = { armedAt: performance.now(), captured: 0, last: 0 };
   $('dlgRec').classList.add('on');
-  $('dlgRec').textContent = '⏺ 録画中';
+  $('dlgRec').textContent = '⏺ 撮影中';
 }
 function stopRec() {
   recording = null; recSession = null;
   $('dlgRec').classList.remove('on');
-  $('dlgRec').textContent = '🔴 録画';
+  $('dlgRec').textContent = '🔴 撮影';
   refresh();
 }
 const recBtn = $('dlgRec');
@@ -572,6 +580,8 @@ async function startCamera() {
     });
     running = true;
     $('camInfo').textContent = `実行中（${tf.getBackend()}）`;
+    $('startBtn').hidden = true; $('stopBtn').hidden = false;
+    loopToken++;
     requestAnimationFrame(tick);
   } catch (e) {
     $('camInfo').textContent = '失敗：' + e.message;
@@ -579,6 +589,19 @@ async function startCamera() {
   }
 }
 $('startBtn').addEventListener('click', startCamera);
+
+function stopCamera() {
+  running = false; loopToken++;
+  stopRec();
+  if (video && video.srcObject) { video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
+  vctx.fillStyle = '#111'; vctx.fillRect(0, 0, view.width, view.height);
+  $('hint').textContent = 'カメラを開始してください'; $('hint').style.background = '';
+  $('camInfo').textContent = '停止中';
+  $('startBtn').hidden = false; $('startBtn').disabled = false; $('stopBtn').hidden = true;
+  refresh();
+}
+$('stopBtn').addEventListener('click', stopCamera);
+let loopToken = 0;   // a stale frame loop stops itself after a stop/start
 
 // Draw the same centre square the extension gives the model, mirrored (the default "mirrored" setting).
 function drawFrame() {
@@ -622,9 +645,37 @@ function showBars(res) {
 }
 
 // ---- main loop: record while the button is held, preview predictions after training
+// small JPEG of the frame, stored with the sample so the sample shows the pose photo
+function snapshot() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  c.getContext('2d').drawImage(view, 0, 0, 128, 128);
+  return c.toDataURL('image/jpeg', 0.6);
+}
+
+// text over the camera image, drawn every frame
+function drawOverlay(text) {
+  const S = view.width;
+  vctx.save();
+  vctx.font = `bold ${Math.round(S * 0.075)}px sans-serif`;
+  vctx.textAlign = 'center'; vctx.textBaseline = 'middle';
+  const h = Math.round(S * 0.14), w = vctx.measureText(text).width + S * 0.1;
+  vctx.fillStyle = 'rgba(0,0,0,.6)';
+  vctx.fillRect((S - w) / 2, S * 0.08, w, h);
+  vctx.fillStyle = '#fff';
+  vctx.fillText(text, S / 2, S * 0.08 + h / 2);
+  vctx.restore();
+}
+
 async function tick() {
+  const my = loopToken;
   if (!running) return;
   drawFrame();
+  // drawn before the await so the countdown stays on screen while the pose is estimated
+  if (recording && recSession) {
+    const waited = (performance.now() - recSession.armedAt) / 1000, d = getCfg().delay;
+    if (waited < d) drawOverlay(`撮影開始まであと${Math.ceil(d - waited)}秒`);
+  }
   const { pose, posenetOutput } = await tp.estimatePose(view, false);
   drawPose(pose);
   if (pose && pose.score >= MIN_CONF) {
@@ -632,18 +683,19 @@ async function tick() {
       const now = performance.now(), s = recSession, c = getCfg();
       const waited = (now - s.armedAt) / 1000;
       if (waited < c.delay) {
-        $('hint').textContent = `まもなく録画：${Math.ceil(c.delay - waited)}`;
+        $('hint').textContent = '';   // the countdown is drawn on the camera image instead
         $('hint').style.background = '';
       } else if (s.captured < c.count) {
         if (now - s.last >= 1000 / c.fps) {
           recording.samples.push({
             x: new Float32Array(posenetOutput),
-            kp: normalizedKeypoints(pose.keypoints, view.width)
+            kp: normalizedKeypoints(pose.keypoints, view.width),
+            img: snapshot()
           });
           s.captured++; s.last = now;
           refresh();
         }
-        $('hint').textContent = `録画中：${recording.name}　${s.captured}/${c.count}`;
+        $('hint').textContent = `撮影中：${recording.name}　${s.captured}/${c.count}`;
         $('hint').style.background = colorOf(recording.name);
       } else {
         $('hint').textContent = `撮影完了：${recording.name}　${s.captured}枚`;
@@ -657,14 +709,14 @@ async function tick() {
       $('hint').textContent = `${top.className}　${(top.probability * 100).toFixed(0)}%`;
       $('hint').style.background = colorOf(top.className);
     } else {
-      $('hint').textContent = '録画できます';
+      $('hint').textContent = '撮影できます';
       $('hint').style.background = '';
     }
   } else {
     $('hint').textContent = 'ポーズが見つかりません';
     $('hint').style.background = '';
   }
-  requestAnimationFrame(tick);
+  if (running && my === loopToken) requestAnimationFrame(tick);
 }
 
 // ---- training: feeds the recorded samples into the Teachable Machine Pose trainer
@@ -983,7 +1035,7 @@ function projectData() {
     training: { epochs: +$('epochs').value, lr: +$('lr').value, batch: +$('batch').value, units: +$('units').value },
     classes: classes.map(c => ({
       name: c.name, color: c.color,
-      samples: c.samples.map(s => ({ x: [...s.x], kp: [...s.kp] }))
+      samples: c.samples.map(s => ({ x: [...s.x], kp: [...s.kp], img: s.img || null }))
     }))
   };
 }
@@ -995,7 +1047,7 @@ function applyProject(d) {
     color: c.color || PALETTE[0],
     samples: (c.samples || []).map(s => {
       if (!Array.isArray(s.x) || s.x.length !== 34 || !Array.isArray(s.kp) || s.kp.length !== 51) throw new Error('サンプルの形式が違います');
-      return { x: new Float32Array(s.x), kp: new Float32Array(s.kp) };
+      return { x: new Float32Array(s.x), kp: new Float32Array(s.kp), img: s.img || null };
     })
   }));
   classes = next;
@@ -1093,7 +1145,7 @@ function writeLocal() {
       colorNext,
       classes: classes.map(c => ({
         name: c.name, color: c.color,
-        samples: c.samples.map(s => ({ x: [...s.x], kp: [...s.kp] }))
+        samples: c.samples.map(s => ({ x: [...s.x], kp: [...s.kp], img: s.img || null }))
       }))
     }));
   } catch (e) {}
@@ -1105,7 +1157,7 @@ function loadLocal() {
     colorNext = d.colorNext || 0;
     classes = d.classes.map(c => ({
       name: c.name, color: c.color || PALETTE[0],
-      samples: (c.samples || []).map(s => ({ x: new Float32Array(s.x), kp: new Float32Array(s.kp) }))
+      samples: (c.samples || []).map(s => ({ x: new Float32Array(s.x), kp: new Float32Array(s.kp), img: s.img || null }))
     }));
     return true;
   } catch (e) { return false; }
