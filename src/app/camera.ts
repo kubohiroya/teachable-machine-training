@@ -1,0 +1,189 @@
+// Camera: start and stop, the frame loop that draws the mirrored square and the skeleton, and the hint line.
+import { EDGES, MIN_CONF } from '../core/constants';
+import { colorOf, requireTp, state } from '../core/state';
+import type { Pose } from '../core/types';
+import { messageOf } from '../core/errors';
+import { $ } from '../ui/dom';
+import { lockStep1 } from '../ui/layout';
+import { refresh } from '../ui/refresh';
+import { showBars } from '../ui/classList';
+import { recordFrame, recLabel, stopRec } from './recording';
+import { currentCfg } from './settingsPanel';
+import { t } from '../i18n';
+
+/** The square the model sees (the centre of the camera image, mirrored). */
+export const viewCanvas = $<HTMLCanvasElement>('view');
+
+function viewCtx(): CanvasRenderingContext2D {
+  const c = viewCanvas.getContext('2d');
+  if (!c) throw new Error('Canvas 2D is not supported');
+  return c;
+}
+
+/** Hint line over the camera image, with a background colour for the class. */
+export function setHint(text: string, background: string): void {
+  const h = $('hint');
+  h.textContent = text;
+  h.style.background = background;
+}
+
+/** Countdown layer over the camera image. An HTML layer, so the canvas (what the model and samples see) stays clean. */
+export function setCountdown(text: string | null): void {
+  const el = $('countdown');
+  el.textContent = text ?? '';
+  el.hidden = !text;
+}
+
+/** One start at a time; the 撮影 button can start the camera too. */
+export function startCamera(): Promise<void> {
+  if (state.camPromise) return state.camPromise;
+  state.camStarting = true;
+  lockStep1();
+  state.camPromise = startCameraInner().finally(() => {
+    state.camPromise = null;
+    state.camStarting = false;
+    lockStep1();
+  });
+  return state.camPromise;
+}
+
+async function startCameraInner(): Promise<void> {
+  $<HTMLButtonElement>('startBtn').disabled = true;
+  $('camInfo').textContent = t('camera.preparing');
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    const video = document.createElement('video');
+    video.setAttribute('playsinline', '');
+    video.muted = true;
+    video.srcObject = stream;
+    state.video = video;
+    await new Promise<void>(resolve => { video.onloadedmetadata = () => resolve(); });
+    await video.play();
+    try {
+      await tf.setBackend('webgl');
+    } catch {
+      await tf.setBackend('cpu');
+    }
+    await tf.ready();
+    state.tp = await tmPose.createTeachable({
+      labels: state.classes.map(c => c.name),
+      packageName: '@teachablemachine/pose',
+      packageVersion: '0.8.6',
+      tmVersion: '0.8.6',
+      tfjsVersion: tf.version.tfjs,
+      modelName: $<HTMLInputElement>('modelName').value || 'pose-model'
+    });
+    state.running = true;
+    state.lastPoseAt = performance.now();
+    $('camInfo').textContent = t('camera.running', { backend: tf.getBackend() });
+    $('startBtn').hidden = true;
+    $('stopBtn').hidden = false;
+    state.loopToken++;
+    requestAnimationFrame(tick);
+  } catch (e) {
+    $('camInfo').textContent = t('camera.failed', { message: messageOf(e) });
+    $<HTMLButtonElement>('startBtn').disabled = false;
+  }
+}
+
+export function stopCamera(): void {
+  state.running = false;
+  state.loopToken++;
+  stopRec();
+  const video = state.video;
+  if (video && video.srcObject) {
+    (video.srcObject as MediaStream).getTracks().forEach(track => track.stop());
+    video.srcObject = null;
+  }
+  const ctx = viewCtx();
+  ctx.fillStyle = '#111';
+  ctx.fillRect(0, 0, viewCanvas.width, viewCanvas.height);
+  setHint(t('camera.hintStart'), '');
+  $('camInfo').textContent = t('camera.stopped');
+  $<HTMLButtonElement>('startBtn').hidden = false;
+  $<HTMLButtonElement>('startBtn').disabled = false;
+  $('stopBtn').hidden = true;
+  lockStep1();
+  refresh();
+}
+
+/** Copies the centre square of the video into the view canvas, mirrored (the default "mirrored" setting). */
+function drawFrame(): void {
+  const video = state.video;
+  if (!video) return;
+  const vw = video.videoWidth, vh = video.videoHeight, s = Math.min(vw, vh);
+  if (viewCanvas.width !== s) { viewCanvas.width = s; viewCanvas.height = s; }
+  const ctx = viewCtx();
+  ctx.save();
+  ctx.translate(s, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(video, (vw - s) / 2, (vh - s) / 2, s, s, 0, 0, s, s);
+  ctx.restore();
+}
+
+function drawPose(pose: Pose | null): void {
+  if (!pose) return;
+  const ctx = viewCtx();
+  const kp = pose.keypoints;
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#0af';
+  for (const [a, b] of EDGES) {
+    const p = kp[a], q = kp[b];
+    if (p && q && p.score >= MIN_CONF && q.score >= MIN_CONF) {
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+    }
+  }
+  ctx.fillStyle = '#ff0';
+  for (const k of kp) {
+    if (k.score >= MIN_CONF) {
+      ctx.beginPath(); ctx.arc(k.x, k.y, 6, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}
+
+/** Frame loop: record while the button is held, preview predictions after training. */
+async function tick(): Promise<void> {
+  const my = state.loopToken;
+  if (!state.running) return;
+  drawFrame();
+  // drawn before the await so the countdown stays on screen while the pose is estimated
+  if (state.recording && state.recSession) {
+    const waited = (performance.now() - state.recSession.armedAt) / 1000;
+    const d = currentCfg().delay;
+    if (waited < d) {
+      const secs = Math.ceil(d - waited);
+      setCountdown(t('camera.countdown', { n: secs }));
+      $('dlgRec').textContent = t('camera.countdownButton', { n: secs });
+    } else {
+      setCountdown(null);
+      recLabel();   // also when no pose is found, so the button does not keep the countdown text
+    }
+  }
+  const { pose, posenetOutput } = await requireTp().estimatePose(viewCanvas, false);
+  drawPose(pose);
+  if (pose && pose.score >= MIN_CONF) {
+    state.lastPoseAt = performance.now();
+    if (state.recording && state.recSession) {
+      recordFrame(pose, posenetOutput);
+    } else if (state.trained && state.previewOn) {
+      // preview after training: top class and confidence on the camera, plus the per-class bars
+      const res = await requireTp().predict(posenetOutput);
+      showBars(res);
+      const top = res.reduce((a, b) => (b.probability > a.probability ? b : a));
+      setHint(`${top.className}　${(top.probability * 100).toFixed(0)}%`, colorOf(top.className));
+    } else {
+      setHint(t('camera.hintReady'), '');
+    }
+  } else if (state.recording && state.recSession && currentCfg().poseOnly === false) {
+    recordFrame(null, posenetOutput);   // option off: keep saving frames without a pose
+  } else if (performance.now() - state.lastPoseAt > 500) {
+    // show the message only after 0.5 s without a pose, so brief drops do not flicker
+    setHint(t('camera.hintNoPose'), '');
+  }
+  if (state.running && my === state.loopToken) requestAnimationFrame(tick);
+}
+
+export function initCamera(): void {
+  $('startBtn').addEventListener('click', () => { void startCamera(); });
+  $('stopBtn').addEventListener('click', stopCamera);
+}

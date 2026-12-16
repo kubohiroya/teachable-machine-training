@@ -1,0 +1,150 @@
+// Shared types. Nothing in this file touches the DOM at runtime.
+
+/** One recorded pose. */
+export interface Sample {
+  /** PoseNet embedding (34 numbers) used to train the classifier. */
+  x: Float32Array;
+  /** 17 keypoints × [x, y, score], normalised to 0..1 of the square. */
+  kp: Float32Array;
+  /** 128 px JPEG of the frame, or null for samples saved before photos were kept. */
+  img: string | null;
+  /** Capture time in milliseconds, or null when it was not kept. */
+  at: number | null;
+}
+
+/** A class (label) and its samples. The `el`… fields are DOM handles set by the class list. */
+export interface ClassItem {
+  name: string;
+  color: string;
+  samples: Sample[];
+  el?: HTMLElement;
+  nameEl?: HTMLElement;
+  counter?: HTMLElement;
+  pFill?: HTMLElement;
+  pPct?: HTMLElement;
+}
+
+/** Capture settings: start delay (s), frames per second, frames per press (0 = hold to record). */
+export interface Cfg {
+  delay: number;
+  fps: number;
+  count: number;
+  poseOnly: boolean;
+}
+
+/** One press of the record button while recording. */
+export interface RecSession {
+  armedAt: number;
+  captured: number;
+  last: number;
+  count: number;
+  handsFree: boolean;
+}
+
+export interface Keypoint {
+  x: number;
+  y: number;
+  score: number;
+}
+
+export interface Pose {
+  score: number;
+  keypoints: Keypoint[];
+}
+
+export interface EstimateResult {
+  pose: Pose | null;
+  posenetOutput: Float32Array;
+}
+
+export interface ClassPrediction {
+  className: string;
+  probability: number;
+}
+
+export interface TrainParams {
+  denseUnits: number;
+  epochs: number;
+  learningRate: number;
+  batchSize: number;
+}
+
+export interface TrainCallbacks {
+  onEpochEnd?: (epoch: number, logs?: Record<string, number>) => void;
+}
+
+/** The parts of a TensorFlow.js model artifact that the extension needs. */
+export interface ModelArtifacts {
+  modelTopology: unknown;
+  format: string;
+  generatedBy: string;
+  convertedBy?: string | null;
+  weightSpecs: unknown[];
+  weightData: ArrayBuffer;
+}
+
+/** A save handler, as TensorFlow.js expects it. */
+export interface IOHandlerLike {
+  save(artifacts: ModelArtifacts): Promise<unknown>;
+}
+
+/** The subset of the TM Pose `TeachablePoseNet` object this page uses (runtime from the extension). */
+export interface TmPoseTeachable {
+  examples: unknown[];
+  model: { save(handler: IOHandlerLike | string): Promise<unknown> };
+  estimatePose(canvas: HTMLCanvasElement, flip: boolean): Promise<EstimateResult>;
+  addExample(label: number, x: Float32Array): Promise<void>;
+  train(params: TrainParams, callbacks: TrainCallbacks): Promise<void>;
+  stopTraining?(): Promise<void>;
+  predict(x: Float32Array): Promise<ClassPrediction[]>;
+  setLabels(labels: string[]): void;
+  setName(name: string): void;
+  getMetadata(): Record<string, unknown>;
+  save(destination: string): Promise<unknown>;
+}
+
+export interface TfRuntime {
+  setBackend(name: string): Promise<boolean>;
+  ready(): Promise<void>;
+  getBackend(): string;
+  version: { tfjs: string };
+}
+
+export interface TmPoseRuntime {
+  createTeachable(metadata: Record<string, unknown>): Promise<TmPoseTeachable>;
+}
+
+export interface GoogleTokenResponse {
+  access_token: string;
+  expires_in: number;
+  error?: string;
+}
+
+export interface GoogleTokenClient {
+  requestAccessToken(options: { prompt: string }): void;
+}
+
+export interface GoogleGis {
+  accounts: {
+    oauth2: {
+      initTokenClient(config: {
+        client_id: string;
+        scope: string;
+        callback: (response: GoogleTokenResponse) => void;
+        error_callback: (error: { type?: string }) => void;
+      }): GoogleTokenClient;
+    };
+  };
+}
+
+// The runtime script (dist/runtime.js of the extension) and the Google sign-in script
+// put these on the page before this module runs.
+declare global {
+  // eslint-disable-next-line no-var
+  var tf: TfRuntime;
+  // eslint-disable-next-line no-var
+  var tmPose: TmPoseRuntime;
+  interface Window {
+    google?: GoogleGis;
+  }
+}

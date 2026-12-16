@@ -1,0 +1,28 @@
+{
+  "name": "teachable-machine-training",
+  "version": "0.1.0",
+  "description": "Teachable Machine pose training page (WebKit/iOS compatible). Writes models for the TurboWarp Teachable Machine extension.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kubohiroya/teachable-machine-training.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MPL-2.0",
+  "bugs": {
+    "url": "https://github.com/kubohiroya/teachable-machine-training/issues"
+  },
+  "homepage": "https://github.com/kubohiroya/teachable-machine-training#readme",
+  "private": "true",
+  "type": "module",
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "8.4.4"
+  }
+}
