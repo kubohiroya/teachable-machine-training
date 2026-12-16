@@ -179,9 +179,6 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 
   <section class="card">
     <p class="step" style="margin-bottom:10px"><span class="n">3</span>学習する</p>
-    <div class="cfgrow">
-      <label class="fieldinline">モデル名 <input type="text" id="modelName" value="my-pose-model"></label>
-    </div>
     <div class="row" style="margin-top:12px">
       <button id="trainBtn" class="primary" disabled>モデルを学習</button>
       <button id="trainCfgBtn" class="iconbtn sub" aria-expanded="false" style="width:auto;border-radius:22px;padding:0 14px;font-size:15px;font-weight:600;gap:6px"><span>⚙️ 学習設定</span> <span class="caret" aria-hidden="true">▼</span></button>
@@ -201,10 +198,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   </section>
 
   <section class="card">
-    <p class="step" style="margin-bottom:10px"><span class="n">4</span>保存する</p>
+    <p class="step" style="margin-bottom:10px"><span class="n">4</span>書き出し・保存する</p>
     <p class="muted" style="line-height:1.5;margin:0 0 12px">クラス、撮影したポーズのサンプル、撮影と学習の設定をまとめて保存します。読み込むと、撮影し直さずに続きから作業できます。</p>
     <div class="cfgrow">
-      <label class="fieldinline">書き出し先 <select id="optDest"><option value="idb">IndexedDB に書く（既定）</option><option value="download">ダウンロード（3ファイル）</option><option value="zip">ZIPでダウンロード（1ファイル）</option><option value="gdrive">Googleドライブ（リンク共有）</option></select></label>
+      <label class="fieldinline">モデル名 <input type="text" id="modelName" value="my-pose-model"></label>
+      <label class="fieldinline">書き出し先 <select id="optDest"><option value="idb">IndexedDB（既定）</option><option value="download">ダウンロード（3ファイル）</option><option value="zip">ZIPでダウンロード（1ファイル）</option><option value="gdrive">Googleドライブ（リンク共有）</option></select></label>
     </div>
     <div class="row" style="margin-top:12px">
       <button id="exportBtn" class="primary" disabled>書き出し</button>
