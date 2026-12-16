@@ -60,6 +60,8 @@ h1{font-size:1.25rem;margin:0 0 14px}
 .primary:disabled{background:var(--line);color:var(--sub);opacity:1;cursor:not-allowed}
 #dlgClose{border:1px solid var(--acc);border-radius:10px;padding:7px 16px}
 .ghost{border:0;background:none;color:var(--acc);font:inherit;cursor:pointer;padding:8px 10px}
+#previewBtn[aria-pressed="true"]{background:var(--acc);color:#fff;border-color:var(--acc)}
+#previewBtn:disabled{opacity:.4}
 .link{border:0;background:none;color:var(--acc);font:inherit;cursor:pointer;padding:4px 2px}
 .link.danger{color:var(--rec)}
 button:disabled{opacity:.4;cursor:default}
@@ -178,8 +180,6 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <section class="card">
     <p class="step" style="margin-bottom:10px"><span class="n">3</span>学習する</p>
     <div class="cfgrow">
-      <label class="chk"><input type="checkbox" id="optPreview" checked>プレビューする</label>
-      <label class="fieldinline">書き出し先 <select id="optDest"><option value="idb">IndexedDB に書く（既定）</option><option value="download">ダウンロード（3ファイル）</option><option value="zip">ZIPでダウンロード（1ファイル）</option><option value="gdrive">Googleドライブ（リンク共有）</option></select></label>
       <label class="fieldinline">モデル名 <input type="text" id="modelName" value="my-pose-model"></label>
     </div>
     <div class="row" style="margin-top:12px">
@@ -187,15 +187,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
       <button id="trainCfgBtn" class="iconbtn sub" aria-expanded="false" style="width:auto;border-radius:22px;padding:0 14px;font-size:15px;font-weight:600;gap:6px"><span>⚙️ 学習設定</span> <span class="caret" aria-hidden="true">▼</span></button>
       <span id="trainInfo" class="muted">クラスが2つ以上、どのクラスも1サンプル以上で学習できます</span>
     </div>
-    <div class="prow" id="trainRow" hidden><progress id="prog" max="1" value="0"></progress><span id="progTxt" class="muted"></span><button id="trainCancel" class="link danger" hidden>キャンセル</button></div>
-    <div class="prow" id="exportRow" hidden><progress id="exportProg" max="3" value="0"></progress><span id="exportTxt" class="muted"></span><button id="exportCancel" class="link danger" hidden>キャンセル</button></div>
-    <div id="previewArea" class="preview" hidden>
-      <p class="muted" style="margin:0 0 8px">プレビュー中：上のカメラで認識結果を確認できます。問題なければ書き出してください。</p>
-      <div class="row">
-        <button id="exportBtn" class="primary">書き出す</button>
-        <span id="destInfo" class="muted"></span>
-      </div>
+    <div class="row" style="margin-top:10px">
+      <button id="previewBtn" class="iconbtn sub" aria-pressed="false" disabled style="width:auto;border-radius:22px;padding:0 14px;font-size:15px;font-weight:600">プレビュー</button>
+      <span class="muted">学習後にカメラで認識結果を確認できます</span>
     </div>
+    <div class="prow" id="trainRow" hidden><progress id="prog" max="1" value="0"></progress><span id="progTxt" class="muted"></span><button id="trainCancel" class="link danger" hidden>キャンセル</button></div>
     <div id="trainCfgPanel" class="cfg" hidden>
       <div class="field">エポック数 <input type="number" id="epochs" value="50" min="1" max="500"></div>
       <div class="field">学習率 <input type="number" id="lr" value="0.001" step="0.0001" min="0.00001"></div>
@@ -207,7 +203,15 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <section class="card">
     <p class="step" style="margin-bottom:10px"><span class="n">4</span>保存する</p>
     <p class="muted" style="line-height:1.5;margin:0 0 12px">クラス、撮影したポーズのサンプル、撮影と学習の設定をまとめて保存します。読み込むと、撮影し直さずに続きから作業できます。</p>
-    <div class="row"><button id="projSave" class="primary">保存（ファイル）</button></div>
+    <div class="cfgrow">
+      <label class="fieldinline">書き出し先 <select id="optDest"><option value="idb">IndexedDB に書く（既定）</option><option value="download">ダウンロード（3ファイル）</option><option value="zip">ZIPでダウンロード（1ファイル）</option><option value="gdrive">Googleドライブ（リンク共有）</option></select></label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="exportBtn" class="primary" disabled>書き出し</button>
+      <button id="projSave" class="primary">保存（ファイル）</button>
+      <span id="destInfo" class="muted"></span>
+    </div>
+    <div class="prow" id="exportRow" hidden><progress id="exportProg" max="3" value="0"></progress><span id="exportTxt" class="muted"></span><button id="exportCancel" class="link danger" hidden>キャンセル</button></div>
     <div class="row" style="margin-top:12px"><label class="muted">読み込み：<input type="file" id="projFile" accept=".json,application/json"></label></div>
     <div id="status"></div>
   </section>
@@ -276,8 +280,7 @@ let classes = [];
 let colorNext = 0;
 let tp = null;               // TeachablePoseNet (PoseNet loaded once)
 let video = null, running = false, trained = false;
-let exportReady = false;      // true only from the moment training completes until the next reset
-let pendingWrite = false;     // training finished, but writing to Google Drive needs a click to sign in
+let previewOn = false;        // the プレビュー button is pressed (only possible after training)
 let recording = null;        // class being recorded
 let recSession = null;
 let pressHeld = false;        // the 撮影 button is held down
@@ -354,11 +357,10 @@ function refresh() {
   const ready = classes.length >= 2 && classes.every(c => c.samples.length > 0);
   $('trainBtn').disabled = !ready;
   $('exportBtn').disabled = !trained;
-  if (!trained) { exportReady = false; pendingWrite = false; }
-  const gd = $('optDest').value === 'gdrive' && pendingWrite;
-  $('previewArea').hidden = !(trained && ((exportReady && $('optPreview').checked) || gd));
-  $('exportBtn').textContent = gd ? '接続して書き出す' : '書き出す';
-  $('classes').classList.toggle('previewing', trained && $('optPreview').checked);
+  $('previewBtn').disabled = !trained;
+  if (!trained) previewOn = false;
+  $('previewBtn').setAttribute('aria-pressed', String(previewOn));
+  $('classes').classList.toggle('previewing', trained && previewOn);
   if (dlgClass && !$('samplesDlg').hidden) renderSamples();
   saveLocal();
 }
@@ -806,7 +808,7 @@ async function tick() {
   if (pose && pose.score >= MIN_CONF) {
     lastPoseAt = performance.now();
     if (recording && recSession) recordFrame(pose, posenetOutput);
-    else if (trained && $('optPreview').checked) {
+    else if (trained && previewOn) {
       // preview after training: top class and confidence on the camera, plus the per-class bars
       const res = await tp.predict(posenetOutput);
       showBars(res);
@@ -834,8 +836,7 @@ let jobCancel = false;           // set by the 学習 cancel button
 async function train() {
   $('trainBtn').disabled = true;
   $('exportBtn').disabled = true;
-  trained = false; exportReady = false; pendingWrite = false; jobCancel = false;
-  $('previewArea').hidden = true;
+  trained = false; previewOn = false; jobCancel = false;
   const prow = $('trainRow'), prog = $('prog'), ptxt = $('progTxt'), cbtn = $('trainCancel');
   prow.hidden = false; cbtn.hidden = false; cbtn.disabled = false;
   $('trainInfo').textContent = '学習中…';
@@ -874,18 +875,8 @@ async function train() {
       if (!jobCancel) {
         trained = true;
         prog.value = epochs; ptxt.textContent = '完了';
-        if ($('optPreview').checked) {
-          exportReady = true;
-          $('trainInfo').textContent = 'プレビュー中：カメラの前でポーズを確認できます';
-        } else if ($('optDest').value === 'gdrive' && !gdriveSignedIn()) {
-          // the sign-in popup needs a click, so wait for 書き出す
-          pendingWrite = true;
-          $('trainInfo').textContent = '学習が終わりました。Googleドライブへの接続が必要です。「接続して書き出す」を押してください';
-          refresh();
-        } else {
-          $('trainInfo').textContent = '学習が終わりました。指定の書き出し先に書き出します';
-          await writeModel($('optDest').value);
-        }
+        // nothing is written automatically: 「プレビュー」 checks the model, 「書き出し」 in ④ saves it
+        $('trainInfo').textContent = '学習が終わりました。「プレビュー」で確認し、④の「書き出し」で保存できます';
       }
     }
     if (jobCancel) {
@@ -1076,7 +1067,6 @@ async function writeModel(dest) {
   const name = modelName();
   const ex = $('exportProg'), exTxt = $('exportTxt'), cb = $('exportCancel');
   exportCancel = false;
-  pendingWrite = false;
   $('exportRow').hidden = false; cb.hidden = false; cb.disabled = false;
   $('exportBtn').disabled = true;
   ex.max = 3; ex.value = 1; exTxt.textContent = '準備中 1/3';
@@ -1129,7 +1119,7 @@ $('exportCancel').addEventListener('click', () => {
   exportCancel = true;
   $('exportTxt').textContent = 'キャンセル中…';
 });
-$('optPreview').addEventListener('change', refresh);
+$('previewBtn').addEventListener('click', () => { previewOn = !previewOn; refresh(); });
 $('optDest').addEventListener('change', refresh);
 
 // ---- project: classes, samples and settings in one JSON file
@@ -1138,7 +1128,7 @@ function projectData() {
     format: 'webkit-pose-teach-project/2',
     colorNext,
     modelName: $('modelName').value,
-    options: { preview: $('optPreview').checked, dest: $('optDest').value },
+    options: { dest: $('optDest').value },
     cfg,
     training: { epochs: +$('epochs').value, lr: +$('lr').value, batch: +$('batch').value, units: +$('units').value },
     classes: classes.map(c => ({
@@ -1162,7 +1152,6 @@ function applyProject(d) {
   colorNext = d.colorNext || classes.length;
   if (d.cfg) { cfg = { delay: num(d.cfg.delay, 0, 30, 5), fps: num(d.cfg.fps, 0.1, 10, 0.5), count: countOf(d.cfg.count), poseOnly: d.cfg.poseOnly !== false }; setFields(cfg); renderCfg(); }
   const o = d.options || {};
-  $('optPreview').checked = o.preview !== false;
   if (o.dest) $('optDest').value = o.dest;
   if (d.modelName) $('modelName').value = d.modelName;
   if (d.training) {
