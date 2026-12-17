@@ -9,6 +9,7 @@ import { refresh } from '../ui/refresh';
 import { showBars } from '../ui/previewPanel';
 import { recordFrame, recLabel, stopRec } from './recording';
 import { currentCfg } from './settingsPanel';
+import { useFastestBackend } from '../core/backend';
 import { t } from '../i18n';
 
 /** The model that answers the preview: the trained one, or else the loaded one. */
@@ -75,12 +76,7 @@ async function startCameraInner(): Promise<void> {
     state.video = video;
     await new Promise<void>(resolve => { video.onloadedmetadata = () => resolve(); });
     await video.play();
-    try {
-      await tf.setBackend('webgl');
-    } catch {
-      await tf.setBackend('cpu');
-    }
-    await tf.ready();
+    await useFastestBackend();
     state.tp = await tmPose.createTeachable({
       labels: state.classes.map(c => c.name),
       packageName: '@teachablemachine/pose',

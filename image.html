@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="画像モデルの作成（TurboWarp の Teachable Machine 拡張で使えるモデルを作ります）。">
+<title>画像モデルの作成</title>
+<script src="https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-teachable-machine@4.6.1/dist/runtime.js"></script>
+</head>
+<body>
+<main>
+  <p class="back" id="backLink" hidden><a href="index.html">← 学習ページの一覧</a></p>
+  <div class="topbar">
+    <h1>画像モデルの作成</h1>
+    <button id="themeBtn" class="themebtn" type="button"></button>
+  </div>
+
+  <section class="card" id="stepCam">
+    <p class="step"><span class="n">1</span>カメラ映像・撮影画像を確認する</p>
+    <div class="row" style="margin-top:10px;justify-content:center">
+      <button id="startBtn" class="iconbtn" aria-label="カメラを開始" title="カメラを開始"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <button id="stopBtn" class="iconbtn sub" aria-label="カメラを停止" title="カメラを停止" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+      <button id="cfgBtn" class="iconbtn sub" aria-expanded="false" style="width:auto;border-radius:22px;padding:0 14px;font-size:15px;font-weight:600;gap:6px">⚙️ <span id="cfgName">標準</span> <span class="caret" aria-hidden="true">▼</span></button>
+      <span id="camInfo" class="muted"></span>
+    </div>
+    <div id="cfgPanel" class="cfg" hidden>
+      <div class="field"><span>開始遅延（秒）</span> <input type="number" id="cfgDelay" min="0" max="30" step="0.5" value="3"></div>
+      <div class="field"><span>撮影FPS（枚/秒）</span> <input type="number" id="cfgFps" min="0.1" max="10" step="0.1" value="2"></div>
+      <div class="field"><span>撮影枚数（1回の撮影）</span> <input type="number" id="cfgCount" min="1" max="200" step="1" value="20"></div>
+      <p class="muted" style="margin:8px 0 0">撮影は「開始遅延」の後、指定したFPSで指定枚数を取り込みます。</p>
+    </div>
+    <div id="camRow" style="margin-top:12px">
+      <div id="viewWrap">
+        <canvas id="view" width="224" height="224"></canvas>
+        <div id="hint" hidden></div>
+        <div id="countdown" hidden></div>
+      </div>
+      <div id="pvPanel" hidden><div id="pvList"></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <p class="step"><span class="n">2</span>クラスを作って撮影する</p>
+      <button id="addClass" class="pill">＋ 追加</button>
+    </div>
+    <p class="muted" style="margin:0 0 10px">クラス名を押すと、撮影・名前の編集・削除ができます。</p>
+    <div id="classes" class="classes"></div>
+    <p id="classesEmpty" class="empty" hidden>クラスがありません。「＋ 追加」で作ってください。</p>
+  </section>
+
+  <section class="card">
+    <p class="step" style="margin-bottom:10px"><span class="n">3</span>学習する</p>
+    <div class="row" style="margin-top:12px">
+      <button id="trainBtn" class="primary" disabled>モデルを学習</button>
+      <button id="trainCfgBtn" class="iconbtn sub" aria-expanded="false" style="width:auto;border-radius:22px;padding:0 14px;font-size:15px;font-weight:600;gap:6px"><span>⚙️ 学習設定</span> <span class="caret" aria-hidden="true">▼</span></button>
+      <span id="trainInfo" class="muted">クラスが2つ以上、どのクラスも1サンプル以上で学習できます</span>
+    </div>
+    <div id="trainCfgPanel" class="cfg" hidden>
+      <div class="field"><span>エポック数</span> <input type="number" id="epochs" value="50" min="1" max="500"></div>
+      <div class="field"><span>学習率</span> <input type="number" id="lr" value="0.001" step="0.0001" min="0.00001"></div>
+      <div class="field"><span>バッチサイズ</span> <input type="number" id="batch" value="16" min="1" max="256"></div>
+      <div class="field"><span>隠れ層のユニット数</span> <input type="number" id="units" value="100" min="8" max="512"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="previewBtn" class="iconbtn sub" aria-pressed="false" disabled style="width:auto;border-radius:22px;padding:0 14px;font-size:15px;font-weight:600">プレビュー</button>
+      <span class="muted">学習後にカメラで認識結果を確認できます</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <p class="step" style="margin-bottom:10px"><span class="n">4</span>データの読み込み・書き出し・保存</p>
+    <p class="muted" style="line-height:1.5;margin:0 0 12px">学習したモデルを、選んだ書き出し先に書き出します。</p>
+    <div class="cfgrow">
+      <label class="fieldinline">モデル名 <input type="text" id="modelName" value="my-image-model" maxlength="40"></label>
+      <label class="fieldinline">書き出し先 <select id="optDest">
+        <option value="idb">IndexedDB（既定）</option>
+        <option value="download">ダウンロード（3ファイル）</option>
+      </select></label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="exportBtn" class="primary" disabled>書き出し</button>
+      <span id="destInfo" class="muted"></span>
+    </div>
+    <div id="status"></div>
+  </section>
+
+  <button id="savedBtn" class="bottomaction" type="button">保存済みモデル（IndexedDB）を開く</button>
+</main>
+
+<div id="panelHome" hidden></div>
+
+<!-- class detail: rename, capture, review and delete samples. Shown under the open class card. -->
+<div id="samplesDlg" class="cdetail" hidden>
+  <div class="dlg-head">
+    <div class="dlg-title">
+      <i class="dot" id="dlgDot"></i>
+      <span class="dlg-name" id="dlgName"></span>
+      <input type="text" id="dlgNameInput" class="dlg-name-input" maxlength="20" aria-label="クラス名" hidden>
+      <button class="icon-plain" id="dlgRename" aria-label="クラス名を編集" title="クラス名を編集"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg></button>
+    </div>
+  </div>
+  <div class="dlg-body">
+    <button id="dlgRec" class="recbtn">🔴 撮影</button>
+    <p class="hintsmall">撮影の設定の枚数を、設定の FPS で連続して撮影します。撮影した画像は下に並びます。</p>
+    <div id="dlgGrid" class="thumbs"></div>
+    <p id="dlgEmpty" class="empty" hidden>まだ撮影がありません</p>
+  </div>
+  <div class="dlg-foot">
+    <span id="dlgCount" class="muted"></span>
+    <div class="row">
+      <button class="link" id="dlgSelectAll">すべて選択</button>
+      <button class="link" id="dlgDeselect">選択解除</button>
+      <button class="primary" id="dlgDelSel">選択を削除</button>
+      <button class="link danger" id="dlgClearAll">すべて削除</button>
+    </div>
+  </div>
+  <div class="dlg-foot">
+    <button class="link danger" id="dlgDelClass">🗑️ このクラスを削除</button>
+    <button class="ghost" id="dlgClose">閉じる</button>
+  </div>
+</div>
+
+<!-- saved models in IndexedDB: list and delete -->
+<dialog id="savedDlg" class="saved-dlg">
+  <div class="dlg-head"><div class="dlg-title"><span class="dlg-name">保存済みモデル（IndexedDB）</span></div></div>
+  <div class="dlg-body">
+    <p class="muted" style="margin:0 0 10px">このブラウザに保存したモデルです。</p>
+    <p id="savedEmpty" class="empty" hidden>保存済みのモデルはありません。</p>
+    <ul id="savedList" class="saved-list"></ul>
+  </div>
+  <div class="dlg-foot"><span></span><button class="ghost" id="savedClose">閉じる</button></div>
+</dialog>
+
+<!-- confirmation (window.confirm is blocked in the embedded viewer) -->
+<dialog id="confirmDlg">
+  <div class="dlg-body" id="confirmText"></div>
+  <div class="dlg-foot">
+    <button class="ghost" id="confirmNo">いいえ</button>
+    <button class="link danger" id="confirmYes">はい</button>
+  </div>
+</dialog>
+
+<script type="module" src="/src/image/main.ts"></script>
+</body>
+</html>
