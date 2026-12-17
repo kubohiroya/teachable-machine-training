@@ -6,6 +6,7 @@ import { makeZip, type Bytes } from '../core/zip';
 import { normalizeCfg, type RawCfg } from '../core/settings';
 import { state } from '../core/state';
 import { collectModel } from '../core/modelFiles';
+import { modelZipEntries } from '../core/bundle';
 import { renderClasses } from '../ui/classList';
 import { $ } from '../ui/dom';
 import { t } from '../i18n';
@@ -24,10 +25,11 @@ export interface ProjectFile {
   training?: { epochs: number; lr: number; batch: number; units: number };
   classes?: Array<SerialClass | StoredClass>;
   hasModel?: boolean;
+  /** sampleSignature() of the samples the included model was trained on. */
+  modelSignature?: string;
 }
 
 const PHOTO_DIR = 'photos/';
-const MODEL_DIR = 'model/';
 
 export function dataUrlBytes(url: string): Bytes {
   const bin = atob(url.slice(url.indexOf(',') + 1));
@@ -49,15 +51,7 @@ export function sampleSignature(): string {
 
 /** The model files of this project: the trained model, or the model restored from a project. Empty when there is none. */
 async function modelEntries(): Promise<Array<[string, Bytes]>> {
-  const enc = new TextEncoder();
-  if (state.trained) {
-    const m = await collectModel();
-    return [
-      [MODEL_DIR + 'model.json', enc.encode(m.modelJson)],
-      [MODEL_DIR + 'weights.bin', new Uint8Array(m.weights)],
-      [MODEL_DIR + 'metadata.json', enc.encode(m.metadata)],
-    ];
-  }
+  if (state.trained) return modelZipEntries(await collectModel());
   if (state.bundleModel && state.bundleModel.signature === sampleSignature()) return state.bundleModel.entries;
   return [];
 }
@@ -80,6 +74,7 @@ export async function projectZip(): Promise<Blob> {
   }));
   const model = await modelEntries();
   const project: ProjectFile = { ...data, classes, hasModel: model.length > 0 };
+  if (model.length > 0) project.modelSignature = sampleSignature();
   files.unshift(['project.json', new TextEncoder().encode(JSON.stringify(project))]);
   return makeZip([...files, ...model]);
 }

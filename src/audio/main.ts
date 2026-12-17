@@ -6,29 +6,45 @@ import { useFastestBackend } from '../core/backend';
 import { kvGet, kvPut } from '../core/kvStore';
 import { initThemeToggle } from '../core/themeToggle';
 import { renderClassCards } from '../ui/classCards';
+import { AUDIO_PROJECTS_DB, labelsMatch, modelEntriesOf, modelMetadataOf, modelZipEntries, projectStore, restoreModelFiles } from '../core/bundle';
+import { captureModelFiles } from '../core/modelCapture';
+import type { IOHandlerLike } from '../core/types';
+import { makeZip, type Bytes } from '../core/zip';
+import { readZip } from '../core/unzip';
+import { initProjectButtons, renderProjectList } from '../ui/projectList';
 
 export {};
 
-interface SpeechTransfer {
-  collectExample(label: string, options?: { durationSec?: number }): Promise<void>;
-  train(params: { epochs: number; callback?: { onEpochEnd?: (epoch: number) => void | Promise<void> } }): Promise<unknown>;
+/** Anything that listens and scores sounds: the transfer recognizer, or a model restored from a project. */
+interface SpeechRecognizer {
   listen(callback: (result: { scores: ArrayLike<number> }) => void | Promise<void>,
     options?: { probabilityThreshold?: number; overlapFactor?: number; invokeCallbackOnNoiseAndUnknown?: boolean }): Promise<void>;
   stopListening(): Promise<void>;
   wordLabels(): string[];
+}
+
+interface SpeechTransfer extends SpeechRecognizer {
+  collectExample(label: string, options?: { durationSec?: number }): Promise<void>;
+  train(params: { epochs: number; callback?: { onEpochEnd?: (epoch: number) => void | Promise<void> } }): Promise<unknown>;
   isDatasetEmpty(): boolean;
+  /** tfjsSpeechCommandsVersion, modelName, timeStamp and wordLabels (what speechCommands.create reads back). */
+  getMetadata(): Record<string, unknown>;
   serializeExamples(): ArrayBuffer;
   loadExamples(data: ArrayBuffer, append?: boolean): void;
   clearExamples(): void;
-  save(url: string): Promise<unknown>;
+  /** A URL (indexeddb://, downloads://) or a save handler; either goes to LayersModel.save. */
+  save(dest: string | IOHandlerLike): Promise<unknown>;
 }
 
-interface SpeechBase {
+interface SpeechBase extends SpeechRecognizer {
   ensureModelLoaded(): Promise<void>;
   createTransfer(name: string): SpeechTransfer;
 }
 
-declare const speechCommands: { create(variant: string): SpeechBase };
+declare const speechCommands: {
+  /** With a model URL and metadata (wordLabels), the recognizer uses that model instead of the base vocabulary. */
+  create(variant: string, vocabulary?: string, modelUrl?: string, metadata?: Record<string, unknown>): SpeechBase;
+};
 
 interface AudioClass {
   name: string;
@@ -42,6 +58,10 @@ const META_PREFIX = 'webkit-pose-teach-meta-';
 const SESSION_DB = 'webkit-audio-sessions';
 const SAVE_DELAY_MS = 400;
 const PROBABILITY_THRESHOLD = 0.75;
+/** Format of project.json in an audio project ZIP. */
+const PROJECT_FORMAT = 'webkit-audio-project/1';
+const EXAMPLES_FILE = 'examples.bin';
+const projects = projectStore(AUDIO_PROJECTS_DB);
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -51,11 +71,16 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
 
 let base: SpeechBase | null = null;
 let transfer: SpeechTransfer | null = null;
-let listening = false;
 let capturing = false;
 let trained = false;
 let openIndex: number | null = null;
 let previewOn = false;
+/** The recognizer that is listening for the preview, so that it can be stopped. */
+let listener: SpeechRecognizer | null = null;
+/** A model restored from a project (for the preview), and its files, kept so that the project can be saved again with it. */
+let restored: { recognizer: SpeechBase; entries: Array<[string, Bytes]> } | null = null;
+/** sampleSignature() of the recordings the current model (trained or restored) belongs to. */
+let modelSignature: string | null = null;
 let colorNext = 0;
 let sessionId: string | null = null;
 let sessionReady = false;
@@ -146,8 +171,7 @@ async function startMic(): Promise<void> {
 }
 
 async function stopMic(): Promise<void> {
-  listening = false;
-  if (transfer) await transfer.stopListening();
+  await setPreview(false);
   $('startBtn').hidden = false;
   $('stopBtn').hidden = true;
   setInfo('停止しました。');
@@ -173,7 +197,8 @@ function renderClasses(): void {
   if (openIndex !== null) renderDetail();
   const ready = classes.length >= 2 && classes.every(c => c.count > 0);
   $<HTMLButtonElement>('trainBtn').disabled = !ready || capturing;
-  $<HTMLButtonElement>('previewBtn').disabled = !trained;
+  if (restored && modelSignature !== sampleSignature()) dropRestored();
+  $<HTMLButtonElement>('previewBtn').disabled = !previewRecognizer();
   $<HTMLButtonElement>('exportBtn').disabled = !trained;
   $<HTMLButtonElement>('dlgRec').disabled = !base || capturing;
 }
@@ -292,6 +317,8 @@ async function train(): Promise<void> {
       callback: { onEpochEnd: epoch => { $('trainInfo').textContent = `学習中… エポック ${epoch + 1} / ${$<HTMLInputElement>('epochs').value}`; } }
     });
     trained = true;
+    dropRestored();
+    modelSignature = sampleSignature();
     $('trainInfo').textContent = '学習が終わりました。「プレビュー」で確認し、④の「書き出し」で保存できます';
     setPreview(true);
   } catch (e) {
@@ -301,25 +328,37 @@ async function train(): Promise<void> {
   }
 }
 
+/** The recognizer the preview uses: the trained one, else the one restored from a project. */
+function previewRecognizer(): SpeechRecognizer | null {
+  return trained && transfer ? transfer : restored?.recognizer ?? null;
+}
+
+/** Forgets the restored model (the recordings changed, or a new model was trained); stops its preview first. */
+function dropRestored(): void {
+  if (!restored) return;
+  if (listener === restored.recognizer) void setPreview(false);
+  restored = null;
+}
+
 /** Starts or stops the live listening for the preview. */
 async function setPreview(on: boolean): Promise<void> {
   previewOn = on;
   $('previewBtn').setAttribute('aria-pressed', String(on));
   $('pvPanel').hidden = !on;
-  const tr = transfer;
-  if (!tr) return;
-  if (on) {
-    await tr.listen(result => { showScores(result.scores, tr.wordLabels()); }, {
-      probabilityThreshold: PROBABILITY_THRESHOLD,
-      overlapFactor: 0.5,
-      invokeCallbackOnNoiseAndUnknown: true
-    });
-    listening = true;
-  } else if (listening) {
-    await tr.stopListening();
-    listening = false;
+  if (listener) {
+    const was = listener;
+    listener = null;
     $('hint').hidden = true;
+    await was.stopListening();
   }
+  const rec = on ? previewRecognizer() : null;
+  if (!rec) return;
+  await rec.listen(result => { showScores(result.scores, rec.wordLabels()); }, {
+    probabilityThreshold: PROBABILITY_THRESHOLD,
+    overlapFactor: 0.5,
+    invokeCallbackOnNoiseAndUnknown: true
+  });
+  listener = rec;
 }
 
 /** Per-class bars for the latest sound; the words are the model's labels, in the order of the scores. */
@@ -428,16 +467,142 @@ async function openSaved(): Promise<void> {
     li.append(main, actions);
     return li;
   }));
+  void renderProjectList({
+    store: projects,
+    list: $('projectsList'),
+    empty: $('projectsEmpty'),
+    onLoad: async (blob, info) => { setStatus(`プロジェクト「${info.name}」を${await loadProject(blob)}`); },
+    askConfirm,
+    setStatus,
+    close: () => $<HTMLDialogElement>('savedDlg').close()
+  });
   $<HTMLDialogElement>('savedDlg').showModal();
+}
+
+// ---- project: classes, recordings, settings and the trained model, as one ZIP (downloaded, or kept in IndexedDB) ----
+
+interface AudioProjectFile {
+  format: string;
+  colorNext: number;
+  modelName: string;
+  options: { dest: string };
+  recording: { count: number };
+  training: { epochs: number };
+  classes: AudioClass[];
+  /** File with the recordings (serializeExamples()), or null when nothing was recorded. */
+  examples: string | null;
+  hasModel: boolean;
+  /** sampleSignature() of the recordings the included model was trained on. */
+  modelSignature?: string;
+}
+
+/** The classes and their recording counts: a model belongs to the recordings only while this stays the same. */
+function sampleSignature(): string {
+  return JSON.stringify(classes.map(c => [c.name, c.count]));
+}
+
+/** The metadata written with the model: what speechCommands.create needs (wordLabels), plus labels as on the other pages. */
+function modelMetadata(tr: SpeechTransfer): Record<string, unknown> {
+  return { ...tr.getMetadata(), labels: tr.wordLabels(), packageName: '@teachablemachine/audio', packageVersion: '0.8.6' };
+}
+
+/** The model files for the project: the trained model, or the restored one. None when the model no longer fits the recordings. */
+async function projectModelEntries(): Promise<Array<[string, Bytes]>> {
+  if (modelSignature !== sampleSignature()) return [];
+  if (trained && transfer) {
+    const tr = transfer;
+    return modelZipEntries(await captureModelFiles(h => tr.save(h), modelMetadata(tr), 'モデルを取り出せませんでした'));
+  }
+  return restored?.entries ?? [];
+}
+
+async function projectZip(): Promise<Blob> {
+  const files: Array<[string, Bytes]> = [];
+  const examples = transfer && !transfer.isDatasetEmpty() ? transfer.serializeExamples() : null;
+  if (examples) files.push([EXAMPLES_FILE, new Uint8Array(examples)]);
+  const model = await projectModelEntries();
+  const project: AudioProjectFile = {
+    format: PROJECT_FORMAT,
+    colorNext,
+    modelName: $<HTMLInputElement>('modelName').value,
+    options: { dest: $<HTMLSelectElement>('optDest').value },
+    recording: { count: Number($<HTMLInputElement>('count').value) },
+    training: { epochs: Number($<HTMLInputElement>('epochs').value) },
+    classes: classes.map(c => ({ name: c.name, color: c.color, count: c.count })),
+    examples: examples ? EXAMPLES_FILE : null,
+    hasModel: model.length > 0
+  };
+  if (model.length > 0) project.modelSignature = sampleSignature();
+  return makeZip([['project.json', new TextEncoder().encode(JSON.stringify(project))], ...files, ...model]);
+}
+
+function setNumber(id: string, v: unknown): void {
+  if (typeof v === 'number' && Number.isFinite(v)) $<HTMLInputElement>(id).value = String(v);
+}
+
+/**
+ * Loads a project ZIP: the classes and recordings replace the current ones, the settings are set, and a model that fits
+ * the recordings goes to IndexedDB for the preview. Resolves to the rest of the status text.
+ */
+async function loadProject(blob: Blob): Promise<string> {
+  if (capturing) throw new Error('録音中は読み込めません');
+  const files = await readZip(blob);
+  const pj = files.get('project.json');
+  const d = pj ? JSON.parse(new TextDecoder().decode(pj)) as Partial<AudioProjectFile> : null;
+  if (!d || d.format !== PROJECT_FORMAT || !Array.isArray(d.classes)) throw new Error('音声認識のプロジェクトではありません');
+  const examples = d.examples ? files.get(d.examples) : undefined;
+  if (d.examples && !examples) throw new Error(`録音「${d.examples}」がありません`);
+  await setPreview(false);
+  // the name first: a recognizer created below is named after it
+  if (d.modelName) $<HTMLInputElement>('modelName').value = d.modelName;
+  if (examples || transfer) {
+    const tr = await ensureTransfer();
+    if (!tr.isDatasetEmpty()) tr.clearExamples();
+    if (examples) tr.loadExamples(examples.slice().buffer, false);
+  }
+  classes.splice(0, classes.length, ...d.classes.map((c, i) => ({
+    name: String(c.name || `クラス${i + 1}`),
+    color: c.color || PALETTE[0] || '#666',
+    count: examples ? Math.max(0, Number(c.count) || 0) : 0
+  })));
+  colorNext = d.colorNext ?? classes.length;
+  openIndex = null;
+  trained = false;
+  restored = null;
+  modelSignature = null;
+  if (d.options?.dest) { $<HTMLSelectElement>('optDest').value = d.options.dest; updateDestInfo(); }
+  setNumber('count', d.recording?.count);
+  setNumber('epochs', d.training?.epochs);
+  renderClasses();
+  scheduleSave();
+  const total = classes.reduce((n, c) => n + c.count, 0);
+  const summary = `読み込みました（クラス ${classes.length}、録音 ${total} 回）。`;
+
+  const entries = modelEntriesOf(files);
+  if (entries.length === 0) return summary + '学習し直してください。';
+  const metadata = modelMetadataOf(files);
+  const recorded = classes.filter(c => c.count > 0).map(c => c.name);
+  const fits = labelsMatch(metadata, recorded, false)
+    && (d.modelSignature === undefined || d.modelSignature === sampleSignature());
+  if (!fits || !metadata) return summary + 'モデルは録音と合わないため使いませんでした。学習し直してください。';
+  const name = PREFIX + cleanName(d.modelName ?? '');
+  await restoreModelFiles(name, files);
+  const wordLabels = Array.isArray(metadata.wordLabels) ? metadata.wordLabels : metadata.labels;
+  const recognizer = speechCommands.create('BROWSER_FFT', undefined, `indexeddb://${name}`, { ...metadata, wordLabels });
+  await recognizer.ensureModelLoaded();
+  restored = { recognizer, entries };
+  modelSignature = sampleSignature();
+  renderClasses();
+  return summary + `モデルを IndexedDB の「${name}」に戻しました。「プレビュー」で確認できます。`;
 }
 
 async function reset(): Promise<void> {
   if (!await askConfirm('録音したすべてのクラスとモデルを消します。元に戻せません。')) return;
-  if (transfer) transfer.clearExamples();
-  if (listening && transfer) await transfer.stopListening();
-  listening = false;
+  await setPreview(false);
+  if (transfer && !transfer.isDatasetEmpty()) transfer.clearExamples();
   trained = false;
-  previewOn = false;
+  restored = null;
+  modelSignature = null;
   classes.length = 0;
   $('pvPanel').hidden = true;
   $('hint').hidden = true;
@@ -469,7 +634,7 @@ function start(): void {
   $('dlgDelClass').addEventListener('click', () => { void deleteClass(); });
   $('dlgClose').addEventListener('click', () => { openIndex = null; renderClasses(); });
   $('trainBtn').addEventListener('click', () => { void train(); });
-  $('previewBtn').addEventListener('click', () => { if (trained) void setPreview(!previewOn); });
+  $('previewBtn').addEventListener('click', () => { if (previewRecognizer()) void setPreview(!previewOn); });
   $('exportBtn').addEventListener('click', () => { void exportModel(); });
   $('cfgBtn').addEventListener('click', () => {
     const panel = $('cfgPanel');
@@ -486,6 +651,13 @@ function start(): void {
   $('savedBtn').addEventListener('click', () => { void openSaved(); });
   $('savedClose').addEventListener('click', () => $<HTMLDialogElement>('savedDlg').close());
   $('resetBtn').addEventListener('click', () => { void reset(); });
+  initProjectButtons({
+    store: projects,
+    name: () => cleanName($<HTMLInputElement>('modelName').value),
+    zip: projectZip,
+    load: loadProject,
+    setStatus
+  });
   renderClasses();
 }
 

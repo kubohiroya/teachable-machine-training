@@ -99,8 +99,8 @@ async function loadProject(p: ProjectInfo): Promise<void> {
   try {
     const blob = await getProject(p.name);
     if (!blob) throw new Error(t('saved.notFound', { name: p.name }));
-    await loadProjectBlob(blob);
-    setStatus(t('project.loadedFrom', { name: p.name }));
+    const modelUsed = await loadProjectBlob(blob);
+    setStatus(t('project.loadedFrom', { name: p.name }) + (modelUsed ? '' : t('project.modelMismatch')));
     $<HTMLDialogElement>('savedDlg').close();
   } catch (e) {
     setStatus(t('project.failed', { message: messageOf(e) }));

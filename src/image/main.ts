@@ -6,22 +6,37 @@ import { useFastestBackend } from '../core/backend';
 import { kvGet, kvPut } from '../core/kvStore';
 import { initThemeToggle } from '../core/themeToggle';
 import { renderClassCards } from '../ui/classCards';
+import { IMAGE_PROJECTS_DB, labelsMatch, modelEntriesOf, modelMetadataOf, modelZipEntries, projectStore, restoreModelFiles } from '../core/bundle';
+import { captureModelFiles } from '../core/modelCapture';
+import type { IOHandlerLike } from '../core/types';
+import { makeZip, type Bytes } from '../core/zip';
+import { readZip } from '../core/unzip';
+import { initProjectButtons, renderProjectList } from '../ui/projectList';
 
 export {};
 
-interface TmImageTeachable {
+type Prediction = { className: string; probability: number };
+
+/** Anything that classifies the view: the trained teachable, or a model restored from a project. */
+interface ImageClassifier {
+  predict(image: HTMLCanvasElement): Promise<Prediction[]>;
+}
+
+interface TmImageTeachable extends ImageClassifier {
   addExample(classIndex: number, sample: HTMLCanvasElement): Promise<void>;
   train(params: { denseUnits: number; epochs: number; learningRate: number; batchSize: number },
     callbacks?: { onEpochEnd?: (epoch: number) => void | Promise<void> }): Promise<unknown>;
-  predict(image: HTMLCanvasElement): Promise<{ className: string; probability: number }[]>;
   setLabels(labels: string[]): void;
   setName(name: string): void;
   getMetadata(): Record<string, unknown>;
-  save(url: string): Promise<unknown>;
+  /** A URL (indexeddb://, downloads://) or a save handler; either goes to LayersModel.save. */
+  save(dest: string | IOHandlerLike): Promise<unknown>;
 }
 
 declare const tmImage: {
   createTeachable(metadata: Record<string, unknown>): Promise<TmImageTeachable>;
+  /** A trained model for prediction only, from a model URL and its metadata. */
+  load(modelUrl: string, metadata: Record<string, unknown>): Promise<ImageClassifier>;
 };
 
 declare const tf: {
@@ -48,6 +63,10 @@ const PREVIEW_INTERVAL_MS = 300;
 /** IndexedDB database for the image sessions (?session=<name>). One record per session. */
 const SESSION_DB = 'webkit-image-sessions';
 const SAVE_DELAY_MS = 400;
+/** Format of project.json in an image project ZIP. */
+const PROJECT_FORMAT = 'webkit-image-project/1';
+const PHOTO_DIR = 'photos/';
+const projects = projectStore(IMAGE_PROJECTS_DB);
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -64,6 +83,10 @@ let running = false;
 let capturing = false;
 let teachable: TmImageTeachable | null = null;
 let trained = false;
+/** A model restored from a project (for the preview), and its files, kept so that the project can be saved again with it. */
+let restored: { model: ImageClassifier; entries: Array<[string, Bytes]> } | null = null;
+/** sampleSignature() of the samples the current model (trained or restored) belongs to. */
+let modelSignature: string | null = null;
 let previewOn = false;
 let lastPreviewAt = 0;
 let colorNext = 0;
@@ -171,14 +194,20 @@ function tick(): void {
   if (!running) return;
   drawFrame();
   const now = performance.now();
-  if (teachable && previewOn && !capturing && now - lastPreviewAt > PREVIEW_INTERVAL_MS) {
+  const model = previewModel();
+  if (model && previewOn && !capturing && now - lastPreviewAt > PREVIEW_INTERVAL_MS) {
     lastPreviewAt = now;
-    void predictView(teachable);
+    void predictView(model);
   }
   requestAnimationFrame(tick);
 }
 
-async function predictView(model: TmImageTeachable): Promise<void> {
+/** The model the preview uses: the trained one, else the one restored from a project. */
+function previewModel(): ImageClassifier | null {
+  return trained && teachable ? teachable : restored?.model ?? null;
+}
+
+async function predictView(model: ImageClassifier): Promise<void> {
   const res = await model.predict(view);
   const top = res.reduce((a, b) => (b.probability > a.probability ? b : a));
   const hint = $('hint');
@@ -241,7 +270,7 @@ function renderClasses(): void {
   if (openIndex !== null) renderDetail();
   const ready = classes.length >= 2 && classes.every(c => c.samples.length > 0);
   $<HTMLButtonElement>('trainBtn').disabled = !ready || capturing;
-  $<HTMLButtonElement>('previewBtn').disabled = !trained;
+  $<HTMLButtonElement>('previewBtn').disabled = !previewModel();
   $<HTMLButtonElement>('exportBtn').disabled = !trained;
   $<HTMLButtonElement>('dlgRec').disabled = !running || capturing;
 }
@@ -300,6 +329,8 @@ function reorder(from: number, to: number): void {
 function resetModel(): void {
   teachable = null;
   trained = false;
+  restored = null;
+  modelSignature = null;
   setPreview(false);
   renderClasses();
 }
@@ -366,7 +397,7 @@ async function capture(index: number): Promise<void> {
 
 /** A recording changes the photos, so a trained model no longer matches them. */
 function resetModelIfChanged(): void {
-  if (trained) resetModel();
+  if (trained || restored) resetModel();
   else renderClasses();
 }
 
@@ -435,6 +466,8 @@ async function train(): Promise<void> {
     );
     teachable = model;
     trained = true;
+    restored = null;
+    modelSignature = sampleSignature();
     $('trainInfo').textContent = '学習が終わりました。「プレビュー」で確認し、④の「書き出し」で保存できます';
     setPreview(true);
   } catch (e) {
@@ -501,7 +534,147 @@ async function openSaved(): Promise<void> {
     li.append(main, actions);
     return li;
   }));
+  void renderProjectList({
+    store: projects,
+    list: $('projectsList'),
+    empty: $('projectsEmpty'),
+    onLoad: async (blob, info) => { setStatus(`プロジェクト「${info.name}」を${await loadProject(blob)}`); },
+    askConfirm,
+    setStatus,
+    close: () => $<HTMLDialogElement>('savedDlg').close()
+  });
   $<HTMLDialogElement>('savedDlg').showModal();
+}
+
+// ---- project: classes, photos, settings and the trained model, as one ZIP (downloaded, or kept in IndexedDB) ----
+
+interface ImageProjectFile {
+  format: string;
+  colorNext: number;
+  modelName: string;
+  options: { dest: string };
+  capture: { delay: number; fps: number; count: number };
+  training: { epochs: number; lr: number; batch: number; units: number };
+  /** The photos of each class, as file names inside the ZIP. */
+  classes: { name: string; color: string; samples: string[] }[];
+  hasModel: boolean;
+  /** sampleSignature() of the samples the included model was trained on. */
+  modelSignature?: string;
+}
+
+/** The classes and their sample counts: a model belongs to the samples only while this stays the same. */
+function sampleSignature(): string {
+  return JSON.stringify(classes.map(c => [c.name, c.samples.length]));
+}
+
+function jpegBytes(c: HTMLCanvasElement): Promise<Bytes> {
+  return new Promise((resolve, reject) => {
+    c.toBlob(b => {
+      if (!b) { reject(new Error('写真を JPEG にできませんでした')); return; }
+      b.arrayBuffer().then(buf => resolve(new Uint8Array(buf)), reject);
+    }, 'image/jpeg', 0.9);
+  });
+}
+
+/** The model files for the project: the trained model, or the restored one. None when the model no longer fits the samples. */
+async function projectModelEntries(): Promise<Array<[string, Bytes]>> {
+  if (modelSignature !== sampleSignature()) return [];
+  if (trained && teachable) {
+    const tm = teachable;
+    return modelZipEntries(await captureModelFiles(h => tm.save(h), tm.getMetadata(), 'モデルを取り出せませんでした'));
+  }
+  return restored?.entries ?? [];
+}
+
+const numberOf = (id: string): number => Number($<HTMLInputElement>(id).value);
+
+async function projectZip(): Promise<Blob> {
+  const files: Array<[string, Bytes]> = [];
+  let photo = 0;
+  const stored: ImageProjectFile['classes'] = [];
+  for (const c of classes) {
+    const samples: string[] = [];
+    for (const s of c.samples) {
+      const file = `${PHOTO_DIR}${String(++photo).padStart(5, '0')}.jpg`;
+      files.push([file, await jpegBytes(s)]);
+      samples.push(file);
+    }
+    stored.push({ name: c.name, color: c.color, samples });
+  }
+  const model = await projectModelEntries();
+  const project: ImageProjectFile = {
+    format: PROJECT_FORMAT,
+    colorNext,
+    modelName: $<HTMLInputElement>('modelName').value,
+    options: { dest: $<HTMLSelectElement>('optDest').value },
+    capture: { delay: numberOf('cfgDelay'), fps: numberOf('cfgFps'), count: numberOf('cfgCount') },
+    training: { epochs: numberOf('epochs'), lr: numberOf('lr'), batch: numberOf('batch'), units: numberOf('units') },
+    classes: stored,
+    hasModel: model.length > 0
+  };
+  if (model.length > 0) project.modelSignature = sampleSignature();
+  return makeZip([['project.json', new TextEncoder().encode(JSON.stringify(project))], ...files, ...model]);
+}
+
+function setNumber(id: string, v: unknown): void {
+  if (typeof v === 'number' && Number.isFinite(v)) $<HTMLInputElement>(id).value = String(v);
+}
+
+/**
+ * Loads a project ZIP: the classes and photos replace the current ones, the settings are set, and a model that fits
+ * the samples goes to IndexedDB for the preview. Resolves to the rest of the status text.
+ */
+async function loadProject(blob: Blob): Promise<string> {
+  if (capturing) throw new Error('撮影中は読み込めません');
+  const files = await readZip(blob);
+  const pj = files.get('project.json');
+  const d = pj ? JSON.parse(new TextDecoder().decode(pj)) as Partial<ImageProjectFile> : null;
+  if (!d || d.format !== PROJECT_FORMAT || !Array.isArray(d.classes)) throw new Error('画像認識のプロジェクトではありません');
+  const loaded: ImageClass[] = [];
+  for (const c of d.classes) {
+    const samples: HTMLCanvasElement[] = [];
+    for (const file of c.samples ?? []) {
+      const bytes = files.get(file);
+      if (!bytes) throw new Error(`写真「${file}」がありません`);
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
+      try {
+        samples.push(await canvasFromUrl(url));
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+    loaded.push({ name: String(c.name || `クラス${loaded.length + 1}`), color: c.color || PALETTE[0] || '#666', samples });
+  }
+  classes.splice(0, classes.length, ...loaded);
+  colorNext = d.colorNext ?? classes.length;
+  openIndex = null;
+  selected.clear();
+  if (d.modelName) $<HTMLInputElement>('modelName').value = d.modelName;
+  if (d.options?.dest) { $<HTMLSelectElement>('optDest').value = d.options.dest; updateDestInfo(); }
+  setNumber('cfgDelay', d.capture?.delay);
+  setNumber('cfgFps', d.capture?.fps);
+  setNumber('cfgCount', d.capture?.count);
+  setNumber('epochs', d.training?.epochs);
+  setNumber('lr', d.training?.lr);
+  setNumber('batch', d.training?.batch);
+  setNumber('units', d.training?.units);
+  resetModel();
+  scheduleSave();
+  const total = classes.reduce((n, c) => n + c.samples.length, 0);
+  const summary = `読み込みました（クラス ${classes.length}、写真 ${total} 枚）。`;
+
+  const entries = modelEntriesOf(files);
+  if (entries.length === 0) return summary + '学習し直してください。';
+  const metadata = modelMetadataOf(files);
+  const fits = labelsMatch(metadata, classes.map(c => c.name), true)
+    && (d.modelSignature === undefined || d.modelSignature === sampleSignature());
+  if (!fits || !metadata) return summary + 'モデルはサンプルと合わないため使いませんでした。学習し直してください。';
+  const name = PREFIX + cleanName(d.modelName ?? '');
+  await restoreModelFiles(name, files);
+  restored = { model: await tmImage.load(SCHEME + name, metadata), entries };
+  modelSignature = sampleSignature();
+  renderClasses();
+  return summary + `モデルを IndexedDB の「${name}」に戻しました。「プレビュー」で確認できます。`;
 }
 
 // ---- sessions ----
@@ -604,11 +777,18 @@ function start(): void {
   $('dlgClose').addEventListener('click', () => { openIndex = null; selected.clear(); renderClasses(); });
 
   $('trainBtn').addEventListener('click', () => { void train(); });
-  $('previewBtn').addEventListener('click', () => { if (teachable) setPreview(!previewOn); });
+  $('previewBtn').addEventListener('click', () => { if (previewModel()) setPreview(!previewOn); });
   $('optDest').addEventListener('change', updateDestInfo);
   $('exportBtn').addEventListener('click', () => { void exportModel(); });
   $('savedBtn').addEventListener('click', () => { void openSaved(); });
   $('savedClose').addEventListener('click', () => $<HTMLDialogElement>('savedDlg').close());
+  initProjectButtons({
+    store: projects,
+    name: () => cleanName($<HTMLInputElement>('modelName').value),
+    zip: projectZip,
+    load: loadProject,
+    setStatus
+  });
   updateDestInfo();
   renderClasses();
 }

@@ -2,35 +2,11 @@
 // model.json, weights.bin and metadata.json.
 import { t } from '../i18n';
 import { requireTp } from './state';
-import type { ModelArtifacts } from './types';
+import { captureModelFiles, type ModelFiles } from './modelCapture';
 
-export interface ModelFiles {
-  modelJson: string;
-  weights: ArrayBuffer;
-  metadata: string;
-}
+export { modelJsonOf, type ModelFiles } from './modelCapture';
 
-/** The model.json text for one set of saved artifacts. */
-export function modelJsonOf(a: ModelArtifacts): string {
-  return JSON.stringify({
-    modelTopology: a.modelTopology,
-    format: a.format,
-    generatedBy: a.generatedBy,
-    convertedBy: a.convertedBy,
-    weightsManifest: [{ paths: ['weights.bin'], weights: a.weightSpecs }]
-  });
-}
-
-export async function collectModel(): Promise<ModelFiles> {
+export function collectModel(): Promise<ModelFiles> {
   const tp = requireTp();
-  const box: { art?: ModelArtifacts } = {};
-  await tp.model.save({
-    save: async (art: ModelArtifacts) => {
-      box.art = art;
-      return { modelArtifactsInfo: { dateSaved: new Date(), modelTopologyType: 'JSON' } };
-    }
-  });
-  const a = box.art;
-  if (!a) throw new Error(t('export.modelMissing'));
-  return { modelJson: modelJsonOf(a), weights: a.weightData, metadata: JSON.stringify(tp.getMetadata()) };
+  return captureModelFiles(h => tp.model.save(h), tp.getMetadata(), t('export.modelMissing'));
 }

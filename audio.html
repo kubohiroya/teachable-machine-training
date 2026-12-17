@@ -60,7 +60,7 @@
 
   <section class="card">
     <p class="step" style="margin-bottom:10px"><span class="n">4</span>データの読み込み・書き出し・保存</p>
-    <p class="muted" style="line-height:1.5;margin:0 0 12px">学習したモデルを、選んだ書き出し先に書き出します。</p>
+    <p class="muted" style="line-height:1.5;margin:0 0 12px">学習したモデルを、選んだ書き出し先に書き出します。「保存」は、サンプル・設定・学習済みモデルをプロジェクトとしてまとめて保存します。</p>
     <div class="cfgrow">
       <label class="fieldinline">モデル名 <input type="text" id="modelName" value="my-audio-model" maxlength="40"></label>
       <label class="fieldinline">書き出し先 <select id="optDest">
@@ -70,6 +70,8 @@
     </div>
     <div class="row" style="margin-top:12px">
       <button id="exportBtn" class="primary" disabled>書き出し</button>
+      <button id="projSave" class="primary">保存（ZIP）</button>
+      <button id="projSaveIdb" class="pill">保存（IndexedDB）</button>
       <span id="destInfo" class="muted"></span>
     </div>
     <div class="row" style="margin-top:12px">
@@ -78,7 +80,11 @@
     <div id="status"></div>
   </section>
 
-  <button id="savedBtn" class="bottomaction" type="button">保存済みモデル（IndexedDB）を開く</button>
+  <div class="bottomrow">
+    <button id="savedBtn" class="bottomaction" type="button">保存済みモデル（IndexedDB）を開く</button>
+    <button id="projLoadBtn" class="bottomaction" type="button">Zipファイルを読み込む</button>
+    <input type="file" id="projFile" accept=".zip,application/zip" hidden>
+  </div>
 </main>
 <div id="panelHome" hidden></div>
 
@@ -105,6 +111,10 @@
     <p class="muted" style="margin:0 0 10px">このブラウザに保存したモデルです。</p>
     <p id="savedEmpty" class="empty" hidden>保存済みのモデルはありません。</p>
     <ul id="savedList" class="saved-list"></ul>
+    <h3 class="saved-heading">プロジェクト（サンプル、設定、モデル）</h3>
+    <p class="muted" style="margin:0 0 10px">サンプル、設定、学習済みモデルをまとめた保存です。読み込むと、撮り直さずに続きから作業できます。</p>
+    <p id="projectsEmpty" class="empty" hidden></p>
+    <ul id="projectsList" class="saved-list"></ul>
   </div>
   <div class="dlg-foot"><span></span><button class="ghost" id="savedClose">閉じる</button></div>
 </dialog>
