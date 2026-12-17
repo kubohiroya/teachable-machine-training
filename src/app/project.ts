@@ -6,6 +6,7 @@ import { state } from '../core/state';
 import { messageOf } from '../core/errors';
 import { renderClasses } from '../ui/classList';
 import { $, downloadBlob, setStatus } from '../ui/dom';
+import { nextFrame, setBusy } from '../ui/busy';
 import { t } from '../i18n';
 import { modelName } from './exporter';
 import { renderCfg, setFields } from './settingsPanel';
@@ -69,10 +70,19 @@ export function applyProject(d: ProjectFile): void {
 }
 
 export function initProject(): void {
-  $('projSave').addEventListener('click', () => {
-    const name = modelName();
-    downloadBlob(new Blob([JSON.stringify(projectData())], { type: 'application/json' }), `${name}-project.json`);
-    setStatus(t('project.saved', { name }));
+  $('projSave').addEventListener('click', async () => {
+    const btn = $<HTMLButtonElement>('projSave');
+    setBusy(btn, true);
+    btn.disabled = true;
+    try {
+      await nextFrame();   // the spinner paints before the samples are serialised
+      const name = modelName();
+      downloadBlob(new Blob([JSON.stringify(projectData())], { type: 'application/json' }), `${name}-project.json`);
+      setStatus(t('project.saved', { name }));
+    } finally {
+      setBusy(btn, false);
+      btn.disabled = false;
+    }
   });
   $('projFile').addEventListener('change', async e => {
     const input = e.target as HTMLInputElement;

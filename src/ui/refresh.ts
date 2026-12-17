@@ -3,6 +3,7 @@ import { saveLocal } from '../core/storage';
 import { state } from '../core/state';
 import { $ } from './dom';
 import { renderSamples } from './samplesDialog';
+import { syncPreviewPanel } from './previewPanel';
 import { t } from '../i18n';
 
 export function refresh(): void {
@@ -16,7 +17,7 @@ export function refresh(): void {
   $<HTMLButtonElement>('previewBtn').disabled = !state.trained;
   if (!state.trained) state.previewOn = false;
   $('previewBtn').setAttribute('aria-pressed', String(state.previewOn));
-  $('classes').classList.toggle('previewing', state.trained && state.previewOn);
+  syncPreviewPanel();
   if (state.dlgClass && !$('samplesDlg').hidden) renderSamples();
   saveLocal();
 }

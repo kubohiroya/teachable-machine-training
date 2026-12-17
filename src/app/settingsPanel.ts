@@ -5,6 +5,7 @@ import { state } from '../core/state';
 import type { Cfg } from '../core/types';
 import { $ } from '../ui/dom';
 import { t, type MessageKey } from '../i18n';
+import { scoped } from '../core/storageKey';
 
 const PRESET_NAME_KEY: Record<PresetKey, MessageKey> = {
   std: 'camera.preset.std',
@@ -45,7 +46,7 @@ export function renderCfg(): void {
   $<HTMLSelectElement>('preset').value = key ?? 'custom';
   $('cfgName').textContent = key ? t(PRESET_NAME_KEY[key]) : t('camera.preset.custom');
   try {
-    localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+    localStorage.setItem(scoped(CFG_KEY), JSON.stringify(cfg));
   } catch {
     // storage unavailable: the settings apply for this visit only
   }
@@ -56,14 +57,16 @@ function toggleBox(btn: HTMLElement, box: HTMLElement): void {
   btn.setAttribute('aria-expanded', String(!box.hidden));
 }
 
-export function initSettings(): void {
+/** `fromUrl`: capture settings given in the page URL; they override the saved values for this visit. */
+export function initSettings(fromUrl: RawCfg = {}): void {
   let saved: unknown = null;
   try {
-    saved = JSON.parse(localStorage.getItem(CFG_KEY) ?? 'null');
+    saved = JSON.parse(localStorage.getItem(scoped(CFG_KEY)) ?? 'null');
   } catch {
     saved = null;
   }
-  state.cfg = saved && typeof saved === 'object' ? normalizeCfg(saved as RawCfg) : { ...DEFAULT_CFG };
+  const base: RawCfg = saved && typeof saved === 'object' ? normalizeCfg(saved as RawCfg) : DEFAULT_CFG;
+  state.cfg = Object.keys(fromUrl).length > 0 ? normalizeCfg({ ...base, ...fromUrl }) : normalizeCfg(base);
   setFields(state.cfg);
   renderCfg();
 

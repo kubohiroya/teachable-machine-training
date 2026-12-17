@@ -2,11 +2,14 @@
 import { requireTp, state } from '../core/state';
 import { messageOf } from '../core/errors';
 import { $, setStatus } from '../ui/dom';
+import { nextFrame, setBusy } from '../ui/busy';
 import { refresh } from '../ui/refresh';
 import { t } from '../i18n';
 
 export async function train(): Promise<void> {
-  $<HTMLButtonElement>('trainBtn').disabled = true;
+  const trainBtn = $<HTMLButtonElement>('trainBtn');
+  trainBtn.disabled = true;
+  setBusy(trainBtn, true);
   $<HTMLButtonElement>('exportBtn').disabled = true;
   state.trained = false;
   state.previewOn = false;
@@ -20,6 +23,7 @@ export async function train(): Promise<void> {
   cbtn.disabled = false;
   $('trainInfo').textContent = t('train.running');
   try {
+    await nextFrame();
     const tp = requireTp();
     tp.examples = [];
     tp.setLabels(state.classes.map(c => c.name));
@@ -29,6 +33,7 @@ export async function train(): Promise<void> {
     prog.max = total;
     prog.value = 0;
     ptxt.textContent = t('train.prepare', { done: 0, total });
+    let lastPaint = performance.now();
     for (const [y, cls] of state.classes.entries()) {
       for (const s of cls.samples) {
         if (state.jobCancel) break;
@@ -36,6 +41,10 @@ export async function train(): Promise<void> {
         done++;
         prog.value = done;
         ptxt.textContent = t('train.prepare', { done, total });
+        if (performance.now() - lastPaint > 80) {   // let the progress bar repaint now and then
+          await nextFrame();
+          lastPaint = performance.now();
+        }
       }
       if (state.jobCancel) break;
     }
@@ -78,6 +87,7 @@ export async function train(): Promise<void> {
     $('trainInfo').textContent = t('train.failedInfo');
     setStatus(t('train.failedStatus', { message: messageOf(e) }));
   } finally {
+    setBusy(trainBtn, false);
     cbtn.hidden = true;
     refresh();
   }

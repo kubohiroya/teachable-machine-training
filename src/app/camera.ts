@@ -6,10 +6,21 @@ import { messageOf } from '../core/errors';
 import { $ } from '../ui/dom';
 import { lockStep1 } from '../ui/layout';
 import { refresh } from '../ui/refresh';
-import { showBars } from '../ui/classList';
+import { showBars } from '../ui/previewPanel';
 import { recordFrame, recLabel, stopRec } from './recording';
 import { currentCfg } from './settingsPanel';
 import { t } from '../i18n';
+
+// Shoulders and hips: the upper body must be in frame for the pose to be taken.
+const FRAMING_KEYPOINTS = [5, 6, 11, 12];
+let framingOk: boolean | null = null;
+
+function updateFraming(pose: Pose | null): void {
+  const ok = pose !== null && FRAMING_KEYPOINTS.every(i => (pose.keypoints[i]?.score ?? 0) >= MIN_CONF);
+  if (ok === framingOk) return;
+  framingOk = ok;
+  $('camInfo').textContent = t(ok ? 'camera.framingOk' : 'camera.framingNg');
+}
 
 /** The square the model sees (the centre of the camera image, mirrored). */
 export const viewCanvas = $<HTMLCanvasElement>('view');
@@ -161,6 +172,7 @@ async function tick(): Promise<void> {
   }
   const { pose, posenetOutput } = await requireTp().estimatePose(viewCanvas, false);
   drawPose(pose);
+  if (state.framing) updateFraming(pose);
   if (pose && pose.score >= MIN_CONF) {
     state.lastPoseAt = performance.now();
     if (state.recording && state.recSession) {

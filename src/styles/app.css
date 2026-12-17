@@ -36,12 +36,6 @@ h1{font-size:1.25rem;margin:0 0 14px}
 .cbtn{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--fg);font:inherit;text-align:left;padding:10px 4px;cursor:pointer}
 .cname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .ccount{color:var(--sub);font-size:.85rem;flex:none}
-.cprob{display:none;align-items:center;gap:6px;flex:none;width:118px;padding-right:6px;font-size:.8rem}
-.classes.previewing .cprob{display:flex}
-.cprob .track{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden;min-width:0}
-.cprob .fill{display:block;height:100%;width:0;transition:width .12s}
-.cprob .pct{width:34px;text-align:right;color:var(--sub);font-variant-numeric:tabular-nums}
-
 /* buttons */
 .iconbtn{width:44px;height:44px;border:0;border-radius:50%;background:var(--acc);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;padding:0}
 .iconbtn[hidden]{display:none}
@@ -126,3 +120,31 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 #confirmNo{border:1px solid var(--line);border-radius:10px;padding:10px 18px;background:var(--card);color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
 #confirmYes{border:0;border-radius:10px;padding:10px 18px;background:var(--rec);color:#fff;font:inherit;font-weight:700;cursor:pointer}
 dialog::backdrop{background:rgba(0,0,0,.5)}
+
+/* Parts hidden by the URL option hide=… or a profile (see core/launch.ts). */
+:root[data-hide~="settings"] .part-settings,
+:root[data-hide~="trainSettings"] .part-trainSettings,
+:root[data-hide~="classEdit"] .part-classEdit,
+:root[data-hide~="samples"] .part-samples,
+:root[data-hide~="save"] .part-save,
+:root[data-hide~="project"] .part-project{display:none !important}
+
+/* Camera on the left, preview panel on the right, at every width: the camera shrinks first. */
+#camRow{display:flex;gap:12px;justify-content:center;align-items:stretch}
+#camRow #viewWrap{margin:0;flex:1 1 0;min-width:0}
+#pvPanel{flex:0 0 150px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+#pvPanel[hidden]{display:none}
+#pvList{display:flex;flex-direction:column;gap:12px}
+.pv-row{display:flex;flex-direction:column;gap:5px}
+.pv-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.9rem}
+.pv-name{display:flex;align-items:center;gap:6px;min-width:0}
+.pv-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv-pct{color:var(--sub);font-variant-numeric:tabular-nums;flex:none}
+.pv-track{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.pv-fill{display:block;height:100%;width:0;transition:width .12s}
+
+/* Loading state of a button (setBusy): spinner before the label, button kept in its colour. */
+.spin{display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+.primary.is-loading:disabled{background:var(--acc);color:#fff;opacity:.85;cursor:progress}
