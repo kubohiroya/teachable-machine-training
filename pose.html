@@ -97,6 +97,7 @@
     <div class="row" style="margin-top:12px">
       <button id="exportBtn" class="primary" disabled data-i18n="save.export"></button>
       <button id="projSave" class="primary part-project" data-i18n="save.project"></button>
+      <button id="projSaveIdb" class="pill part-project" data-i18n="save.projectIdb"></button>
       <span id="destInfo" class="muted part-save"></span>
     </div>
     <div class="prow" id="exportRow" hidden><progress id="exportProg" max="3" value="0"></progress><span id="exportTxt" class="muted"></span><button id="exportCancel" class="link danger" hidden data-i18n="train.cancel"></button></div>
@@ -149,6 +150,10 @@
     <p class="muted" style="margin:0 0 10px" data-i18n="saved.help"></p>
     <p id="savedEmpty" class="empty" hidden></p>
     <ul id="savedList" class="saved-list"></ul>
+    <h3 class="saved-heading" data-i18n="projects.heading"></h3>
+    <p class="muted" style="margin:0 0 10px" data-i18n="projects.help"></p>
+    <p id="projectsEmpty" class="empty" hidden data-i18n="projects.empty"></p>
+    <ul id="projectsList" class="saved-list"></ul>
   </div>
   <div class="dlg-foot"><span></span><button class="ghost" id="savedClose" data-i18n="dlg.close"></button></div>
 </dialog>

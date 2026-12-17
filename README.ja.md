@@ -1,8 +1,8 @@
 # teachable-machine-training
 
-[TurboWarp の Teachable Machine 拡張](https://github.com/kubohiroya/turbowarp-teachable-machine) で使える形式で、Teachable Machine のモデル（姿勢・画像・音声）を学習するブラウザ用ページです。
-WebKit や iOS/iPadOS で動きます。Google の Teachable Machine サイトでは、これらの環境でプロジェクトを作れないためです。
-学習したモデルは、拡張がそのまま読み込めるファイルで出力されます。
+Google の Teachable Machine サイトの代わりに、ブラウザだけでポーズ、画像、音声のモデルを学習できるページです。最新の TensorFlow.js（4.22.0）を使い、WebKit を含むブラウザ（iOS と iPadOS の Safari など）でも動きます。Google のサイトは、これらの環境ではプロジェクトを作れません。学習とモデルの保存はブラウザの中で完結し、モデルをクラウドへアップロードはしません（任意の機能として Google ドライブへ書き出せるものだけがアップロードです）。
+
+このページは、[TurboWarp の Teachable Machine 拡張](https://github.com/kubohiroya/turbowarp-teachable-machine)から使えるようにも作っています。拡張が読み込むファイル（`model.json`、`weights.bin`、`metadata.json`）を、そのまま出力します。
 
 **公開ページ:** https://kubohiroya.github.io/teachable-machine-training/（ポータルから 3 つのページへ移動できます）
 
@@ -135,6 +135,14 @@ const removedCount = await window.poseModelStore.removeSessions(['suitor-1']);
 同じオリジンの別のページ（たとえばワークショップのページ）から同じ削除を行うには、このページを非表示の iframe で開き、その `contentWindow.poseModelStore` の `removeSessions()` を呼びます。
 
 別のページで保存済みモデルを使うには、そのページが同じオリジン（スキーム・ホスト・ポート）にあり、このページと同じ TensorFlow.js 4.22.0 を読み込む必要があります。GitHub Pages では、同じユーザーのプロジェクトサイトはすべて同じオリジンになるため、同じモデルが見えます。削除は元に戻せません。
+
+## データとプライバシー
+
+Google ドライブを選ばない限り、データはすべてブラウザの中に留まります。
+
+- ページは、Teachable Machine の runtime を jsDelivr から読み込みます。姿勢認識のページは、Google のサインイン用スクリプトも読み込みます（Google ドライブへの書き出しにだけ使います）。これら以外に、ページがサーバーへ送るものはありません。
+- カメラとマイクは、開始を押したときだけ、ページを開いている間だけ動きます。
+- モデル、セッション、保存したプロジェクトは、このブラウザの IndexedDB に、このオリジンごとに保存されます。サイトのデータやブラウザのストレージを消去すると、これらも消えます。
 
 ## 開発
 

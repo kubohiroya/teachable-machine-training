@@ -116,7 +116,7 @@ export interface LayersModelLike {
 
 export interface TfRuntime {
   setBackend(name: string): Promise<boolean>;
-  loadLayersModel(url: string): Promise<LayersModelLike>;
+  loadLayersModel(url: unknown): Promise<LayersModelLike & { save(url: string): Promise<unknown> }>;
   ready(): Promise<void>;
   getBackend(): string;
   version: { tfjs: string };
@@ -124,6 +124,7 @@ export interface TfRuntime {
     listModels(): Promise<Record<string, StoredModelInfo>>;
     removeModel(url: string): Promise<StoredModelInfo>;
     withSaveHandler(save: (art: ModelArtifacts) => Promise<unknown>): unknown;
+    browserFiles(files: File[]): unknown;
   };
 }
 
