@@ -12,6 +12,7 @@ import type { IOHandlerLike } from '../core/types';
 import { makeZip, type Bytes } from '../core/zip';
 import { readZip } from '../core/unzip';
 import { initProjectButtons, renderProjectList } from '../ui/projectList';
+import { downloadBlob } from '../ui/dom';
 
 export {};
 
@@ -408,7 +409,8 @@ async function saveToBrowser(): Promise<void> {
   if (!transfer || !trained) { setStatus('先に学習してください。'); return; }
   const name = cleanName($<HTMLInputElement>('modelName').value);
   await transfer.save(`indexeddb://${PREFIX}${name}`);
-  localStorage.setItem(META_PREFIX + PREFIX + name, JSON.stringify({ labels: transfer.wordLabels(), packageName: '@teachablemachine/audio', packageVersion: '0.8.6' }));
+  // wordLabels: what speechCommands.create (the extension's tmAudio.load) reads; labels: as on the other pages
+  localStorage.setItem(META_PREFIX + PREFIX + name, JSON.stringify(modelMetadata(transfer)));
   setStatus(`ブラウザに「${PREFIX}${name}」として保存しました。`);
 }
 
@@ -418,9 +420,16 @@ async function exportModel(): Promise<void> {
     await saveToBrowser();
     return;
   }
-  const name = cleanName($<HTMLInputElement>('modelName').value);
-  await transfer.save(`downloads://${name}`);
-  setStatus(`「${name}」のモデルファイルを書き出しました。`);
+  // three files as the extension reads them: model.json (weights in weights.bin) and metadata.json with wordLabels.
+  // transfer.save('downloads://…') would give <name>.json and <name>.weights.bin only, without the labels.
+  const tr = transfer;
+  const files = await captureModelFiles(h => tr.save(h), modelMetadata(tr), 'モデルを取り出せませんでした');
+  downloadBlob(new Blob([files.modelJson], { type: 'application/json' }), 'model.json');
+  await sleep(300);   // one download at a time: some browsers drop downloads started together
+  downloadBlob(new Blob([files.weights], { type: 'application/octet-stream' }), 'weights.bin');
+  await sleep(300);
+  downloadBlob(new Blob([files.metadata], { type: 'application/json' }), 'metadata.json');
+  setStatus(`「${cleanName($<HTMLInputElement>('modelName').value)}」の3ファイル（model.json・weights.bin・metadata.json）を書き出しました。`);
 }
 
 function updateDestInfo(): void {
@@ -460,7 +469,7 @@ async function openSaved(): Promise<void> {
     del.addEventListener('click', async () => {
       if (!await askConfirm(`「${name.textContent ?? ''}」を削除します。元に戻せません。`)) return;
       await tf.io.removeModel(item.url);
-      localStorage.removeItem(META_PREFIX + item.name.slice('indexeddb://'.length));
+      localStorage.removeItem(META_PREFIX + item.name);
       await openSaved();
     });
     actions.append(del);
@@ -635,7 +644,9 @@ function start(): void {
   $('dlgClose').addEventListener('click', () => { openIndex = null; renderClasses(); });
   $('trainBtn').addEventListener('click', () => { void train(); });
   $('previewBtn').addEventListener('click', () => { if (previewRecognizer()) void setPreview(!previewOn); });
-  $('exportBtn').addEventListener('click', () => { void exportModel(); });
+  $('exportBtn').addEventListener('click', () => {
+    exportModel().catch(e => setStatus(`書き出しに失敗しました: ${errorText(e)}`));
+  });
   $('cfgBtn').addEventListener('click', () => {
     const panel = $('cfgPanel');
     panel.hidden = !panel.hidden;
