@@ -4,6 +4,8 @@ import { state } from '../core/state';
 import { refresh } from '../ui/refresh';
 import { t } from '../i18n';
 import { saveToIndexedDb } from './exporter';
+import { exportSessions } from '../core/sessionExport';
+import { downloadBlob } from '../ui/dom';
 
 function nameOf(raw: string): string {
   const name = cleanModelName(raw);
@@ -27,4 +29,9 @@ export async function saveAs(raw: string): Promise<string> {
   await saveToIndexedDb(name);
   refresh();
   return 'indexeddb://' + name;
+}
+
+/** The sessions as one ZIP, downloaded as sessions.zip. */
+export async function downloadSessions(names?: string[]): Promise<void> {
+  downloadBlob(await exportSessions(names), 'sessions.zip');
 }

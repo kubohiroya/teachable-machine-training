@@ -108,14 +108,22 @@ export interface StoredModelInfo {
   weightDataBytes?: number;
 }
 
+/** The part of a TensorFlow.js LayersModel this page uses. */
+export interface LayersModelLike {
+  save(handler: unknown): Promise<unknown>;
+  dispose(): void;
+}
+
 export interface TfRuntime {
   setBackend(name: string): Promise<boolean>;
+  loadLayersModel(url: string): Promise<LayersModelLike>;
   ready(): Promise<void>;
   getBackend(): string;
   version: { tfjs: string };
   io: {
     listModels(): Promise<Record<string, StoredModelInfo>>;
     removeModel(url: string): Promise<StoredModelInfo>;
+    withSaveHandler(save: (art: ModelArtifacts) => Promise<unknown>): unknown;
   };
 }
 
@@ -170,6 +178,12 @@ declare global {
     google?: GoogleGis;
     /** Saved-model API for other pages on this origin (see README). */
     poseModelStore?: {
+      /** Sessions (or all of them) as one ZIP: a folder per session with project.json and, when saved, the model files. */
+      exportSessions: (names?: string[]) => Promise<Blob>;
+      /** The same ZIP, downloaded as sessions.zip. */
+      downloadSessions: (names?: string[]) => Promise<void>;
+      /** Deletes the named sessions with their saved models, or all of them. Resolves to the number removed. */
+      removeSessions: (names?: string[]) => Promise<number>;
       /** Loads a saved model for the preview; resolves to its class names. */
       load: (name: string) => Promise<string[]>;
       /** Saves the trained model under this name; resolves to its indexeddb:// URL. */

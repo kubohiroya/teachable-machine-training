@@ -44,6 +44,7 @@ Google の Teachable Machine サイトではプロジェクトを作れない We
 - `model=<名前>`: 書き出しと IndexedDB への保存で使うモデル名です。
 - `load=<名前>`: ページを開いたとき、その名前の保存済みモデルを読み込み、プレビューに使います。
 - `save=<名前>`: 学習が完了するたびに、その名前で IndexedDB に保存します。
+- `session=<名前>`: 作業の単位（例：一人の求婚者など）です。そのクラスと撮影画像は、この名前で IndexedDB に保存され、再読み込みしても残ります。他のセッションや通常版とは分かれています。名前はページの見出しに表示され、`model=` がなければモデル名の初期値になります。40文字まで。
 
 プロファイルは通常版とは別に、クラスと設定を保存します。引数は開いたページの値を変えるだけで、通常版の保存データは変わりません。
 
@@ -66,6 +67,15 @@ const labels = await window.poseModelStore.load('my-pose-model');
 
 // 学習済みモデルを、この名前で IndexedDB に保存します。URL を返します。学習前は失敗します。
 const url = await window.poseModelStore.save('my-pose-model');   // 'indexeddb://my-pose-model'
+
+// 複数のセッションをまとめて ZIP にします。フォルダがセッションごとに作られ、project.json と、
+// 保存済みモデルがあれば model.json・weights.bin・metadata.json が入ります。名前を省くと、このブラウザのすべてのセッションが対象です。
+const blob = await window.poseModelStore.exportSessions(['suitor-1', 'suitor-2']);
+await window.poseModelStore.downloadSessions();   // 同じ内容を sessions.zip としてダウンロード
+
+// セッションを、保存済みモデルとメタデータも含めて削除します。名前を省くと、このアプリが保存したすべてのセッションとモデルを削除します。
+// 同じオリジンの他のページが保存したモデルは削除しません。削除した件数を返します。
+const removedCount = await window.poseModelStore.removeSessions(['suitor-1']);
 ```
 
 モデル名は英数字・`_`・`-` のみです。それ以外の文字は `-` になります（例：`My Model` は `My-Model` として保存）。
@@ -77,6 +87,8 @@ const url = await window.poseModelStore.save('my-pose-model');   // 'indexeddb:/
 | `savedAt` | 保存した日時 |
 | `bytes` | 構造と重みのサイズ（バイト） |
 | `metadata` | 保存時のクラス名やバージョンなど。なければ `null` |
+
+同じオリジンの別ページ（教材ページなど）から同じ削除を行うには、このページを非表示の iframe で開き、その `contentWindow.poseModelStore.removeSessions()` を呼びます。
 
 別のページからモデルを使うには、同じオリジン（スキーム・ホスト・ポート）で開き、このページと同じ TensorFlow.js 4.22.0 を読み込む必要があります。GitHub Pages では、同じユーザーのプロジェクトサイトはすべて同じオリジンになるため、同じモデルが見えます。削除したモデルは元に戻せません。
 

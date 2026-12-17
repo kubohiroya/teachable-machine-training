@@ -8,6 +8,9 @@ import { drawThumb } from './thumbs';
 import { confirmAsk } from './confirm';
 import { renderClasses } from './classList';
 import { stopRec } from '../app/recording';
+import { modelName } from '../app/exporter';
+import { deleteSavedModel, listSavedModels } from '../core/savedModels';
+import { renderSavedList } from './savedDialog';
 import { t, locale } from '../i18n';
 
 export function openSamples(c: ClassItem): void {
@@ -151,14 +154,21 @@ export function initSamplesDialog(): void {
       refresh();
     });
   });
-  $('dlgClearAll').addEventListener('click', () => {
+  $('dlgClearAll').addEventListener('click', async () => {
     const c = state.dlgClass;
     if (!c) return;
-    confirmAsk(t('dlg.deleteAllAsk', { n: c.samples.length, name: c.name }), () => {
+    // the saved model under the current 「モデル名」 is out of date once samples are gone, so it is deleted too
+    const name = modelName();
+    const hasModel = (await listSavedModels()).some(m => m.name === name);
+    const text = t('dlg.deleteAllAsk', { n: c.samples.length, name: c.name }) +
+      (hasModel ? t('dlg.deleteModelAlso', { model: name }) : '');
+    confirmAsk(text, async () => {
       c.samples = [];
       state.selected = new Set();
       state.trained = false;
+      if (hasModel) await deleteSavedModel(name);
       refresh();
+      void renderSavedList();
     });
   });
   $('dlgDelClass').addEventListener('click', () => {

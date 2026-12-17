@@ -88,6 +88,7 @@ export const ja = {
   'saved.badName': 'モデル名が空です。',
   'saved.needTrained': '先に学習してください。',
   'saved.savedAs': '「{name}」として IndexedDB に保存しました。',
+  'sessions.none': 'まとめて書き出すセッションがありません。',
   'save.help': 'クラス、撮影したポーズのサンプル、撮影と学習の設定をまとめて保存します。読み込むと、撮影し直さずに続きから作業できます。',
   'save.modelName': 'モデル名',
   'save.dest': '書き出し先',
@@ -148,6 +149,7 @@ export const ja = {
   'dlg.hintCount': '1回押すと{n}枚を自動で撮影します。撮影中にもう1回押すと途中で止まります。撮影したポーズは下に並びます。',
   'dlg.deleteSelectedAsk': '選んだ {n} サンプルを削除します。',
   'dlg.deleteAllAsk': '「{name}」の撮影 {n} サンプルをすべて削除します。',
+  'dlg.deleteModelAlso': '\nIndexedDB に保存済みのモデル「{model}」も削除します。元に戻せません。',
   'dlg.deleteClassAsk': '「{name}」を削除します。撮影したサンプルもすべて消えます。',
   'confirm.no': 'キャンセル',
   'confirm.yes': '削除'
