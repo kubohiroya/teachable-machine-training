@@ -130,6 +130,7 @@ export const en: Record<keyof typeof ja, string> = {
   'export.modelMissing': 'Could not read the model',
   'project.saved': 'Saved ({name}-project.zip)',
   'project.savedIdb': 'Saved to IndexedDB (project {name})',
+  'project.modelMismatch': ' (the model does not match the samples, so it was not used)',
   'project.loadedFrom': 'Loaded project ({name})',
   'project.loaded': 'Loaded (classes {classes}, samples {samples}). Train again.',
   'project.failed': 'Load failed: {message}',

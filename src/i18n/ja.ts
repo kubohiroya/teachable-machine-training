@@ -128,6 +128,7 @@ export const ja = {
   'export.modelMissing': 'モデルを取り出せませんでした',
   'project.saved': '保存しました（{name}-project.zip）',
   'project.savedIdb': 'IndexedDB に保存しました（プロジェクト {name}）',
+  'project.modelMismatch': '（モデルはサンプルと合わないため使いませんでした）',
   'project.loadedFrom': 'プロジェクトを読み込みました（{name}）',
   'project.loaded': '読み込みました（クラス {classes}、サンプル {samples}）。学習し直してください',
   'project.failed': '読み込みに失敗：{message}',

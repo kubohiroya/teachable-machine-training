@@ -49,6 +49,8 @@ The labels are in Japanese; the English in brackets is what they mean.
 3. **Train.** **モデルを学習** (Train model) trains the model. **⚙️ 学習設定** (Training settings) sets the epochs, learning rate, batch size, and units. **プレビュー** (Preview) checks the result with the camera.
 4. **Export.** Choose **書き出し先** (Export to): IndexedDB, or three downloaded files. Then press **書き出し** (Export). Models saved to IndexedDB are named `image-<name>`.
 
+   **保存（ZIP）** (Save as ZIP) and **保存（IndexedDB）** (Save to IndexedDB) save the *project*: the classes, the photos (one JPEG each), the capture and training settings, the model name, and the trained model (`model/` with `model.json`, `weights.bin`, `metadata.json`), as one `.zip` that is downloaded or kept in this browser's IndexedDB (`webkit-image-projects`). Load it with **Zipファイルを読み込む** (Load ZIP file) or from the project list under **保存済みモデル** (Saved models) to continue without capturing again. A model that matches the samples goes back to IndexedDB (`image-<name>`) and can be previewed at once; one that does not match is left out.
+
 ### Sound page (`audio.html`)
 
 ![Sound model page](docs/screenshots/audio.png)
@@ -57,6 +59,8 @@ The labels are in Japanese; the English in brackets is what they mean.
 2. **Create classes and record.** Press **＋ 追加** (Add), then press a class to record into it. Each press records one second, as many times as the count. Delete a class from its panel. The class name is fixed when the class is created.
 3. **Train.** **モデルを学習** (Train model) trains the model. **⚙️ 学習設定** (Training settings) sets the epochs. **プレビュー** (Preview) shows a bar per class for the sound it hears.
 4. **Export.** Choose **書き出し先** (Export to) and press **書き出し** (Export). Models saved to IndexedDB are named `audio-<name>`.
+
+   **保存（ZIP）** and **保存（IndexedDB）** save the *project*: the classes, the recordings (`examples.bin`), the count and epochs, the model name, and the trained model (`model/`; its `metadata.json` has `wordLabels`), as one `.zip` that is downloaded or kept in IndexedDB (`webkit-audio-projects`). Loading it brings the recordings back, and a model that matches them goes back to IndexedDB (`audio-<name>`) for the preview.
 
 The image and sound pages are in Japanese only for now.
 
@@ -193,7 +197,7 @@ Pushing to `main` builds the pages and publishes `dist/` to GitHub Pages with th
 - Google sign-in is not kept across page reloads, so you sign in again the next time you export to Drive.
 - Cancelling an export works only before the saving stage starts. Downloads, uploads, and IndexedDB writes cannot be stopped once begun.
 - Samples saved by earlier versions have no photo, so they show only the skeleton.
-- The image and sound pages have no Google Drive or project file yet.
+- The image and sound pages have no Google Drive export yet.
 
 ## Related projects
 
