@@ -7,7 +7,8 @@ The output is three files (`model.json`, `weights.bin`, `metadata.json`) that th
 
 - Language: English or Japanese, chosen from your browser's language setting.
 - Theme: light, dark, or automatic (follows the system). Change it with the button at the top right.
-- Built with Vite and TypeScript. The logic and the view are kept apart, so the page can later move to React.
+- Built with Vite and TypeScript.- Customizable with URL options. For example, `?profile=kyozai` opens a simplified classroom version with fixed classes and one save button. You can also set the class names, capture settings and hidden parts yourself. See [Options in the URL](#options-in-the-url).
+ The logic and the view are kept apart, so the page can later move to React.
 
 **Live page:** https://kubohiroya.github.io/teachable-machine-training/
 
@@ -29,6 +30,20 @@ The page works from HTTPS (or `localhost`), because browsers allow the camera on
    **Save (file)** writes a project file with the classes, samples, and settings, so you can continue later without capturing again. **Load** reads it back.
 
 Nothing is written automatically after training. Press **Export** when you are satisfied with the model.
+
+### Options in the URL
+
+Add options to the address to change the page for a purpose. Without options, the page is the full version.
+
+- `profile=kyozai`: the simplified classroom version. Three fixed classes (気をつけ→決めポーズ, 断られたとき, そのほか). The settings, class editing, training settings and project files are hidden. The save button reads 「この求婚者に登録」 and downloads the three model files only. It also shows whether the shoulders and hips are in frame. Capture defaults: 3 s countdown, 2 FPS, 20 frames, pose frames only.
+- `classes=A,B,C`: class names in order (commas separate them; at most 12 names of up to 40 characters). Classes that keep their name keep their samples.
+- `preset=std|fast|slow`, `delay=`, `fps=`, `count=`, `poseOnly=0|1`: capture settings. Individual values override the preset.
+- `hide=settings,trainSettings,classEdit,samples,save,project`: hide the listed parts.
+- `submit=`: the label of the save button.
+
+A profile keeps its own saved classes and settings, separate from the default page. Options set the values for the page you open; they do not change the default page's saved data.
+
+Example: `…/teachable-machine-training/?profile=kyozai&count=30`
 
 ## Development
 

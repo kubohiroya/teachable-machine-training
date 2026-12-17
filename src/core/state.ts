@@ -5,6 +5,8 @@ import type { ClassItem, Cfg, RecSession, Sample, TmPoseTeachable } from './type
 export interface AppState {
   classes: ClassItem[];
   colorNext: number;
+  /** Show whether the upper body is in frame (profile option). */
+  framing: boolean;
   /** TM Pose teachable model, created when the camera starts. */
   tp: TmPoseTeachable | null;
   running: boolean;
@@ -37,6 +39,7 @@ export interface AppState {
 }
 
 export const state: AppState = {
+  framing: false,
   classes: [],
   colorNext: 0,
   tp: null,

@@ -1,7 +1,7 @@
 // The class cards: colour dot, name, sample count, live recognition bar, and drag-to-reorder.
 import { PALETTE } from '../core/constants';
 import { state } from '../core/state';
-import type { ClassItem, ClassPrediction } from '../core/types';
+import type { ClassItem } from '../core/types';
 import { $, setStatus } from './dom';
 import { placeDetail } from './layout';
 import { refresh } from './refresh';
@@ -15,15 +15,12 @@ export function renderClasses(): void {
   state.classes.forEach(c => {
     const div = document.createElement('div');
     div.className = 'klass';
-    div.innerHTML = `<span class="grip" title="${t('classes.dragHint')}" aria-label="${t('classes.dragHint')}">⠿</span>`
-      + '<button class="cbtn"><i class="dot"></i><span class="cname"></span><span class="ccount"></span></button>'
-      + `<span class="cprob" aria-label="${t('classes.result')}"><span class="track"><span class="fill"></span></span><span class="pct">0%</span></span>`;
+    div.innerHTML = `<span class="grip part-classEdit" title="${t('classes.dragHint')}" aria-label="${t('classes.dragHint')}">⠿</span>`
+      + '<button class="cbtn"><i class="dot"></i><span class="cname"></span><span class="ccount"></span></button>';
     const dot = div.querySelector<HTMLElement>('.dot');
     if (dot) dot.style.background = c.color;
     c.nameEl = div.querySelector<HTMLElement>('.cname') ?? undefined;
     c.counter = div.querySelector<HTMLElement>('.ccount') ?? undefined;
-    c.pFill = div.querySelector<HTMLElement>('.cprob .fill') ?? undefined;
-    c.pPct = div.querySelector<HTMLElement>('.cprob .pct') ?? undefined;
     div.querySelector('.cbtn')?.addEventListener('click', () => openSamples(c));
     const grip = div.querySelector<HTMLElement>('.grip');
     if (grip) attachDrag(grip, div, c);
@@ -41,17 +38,6 @@ export function addClass(): void {
     color: PALETTE[state.colorNext++ % PALETTE.length] ?? '#666'
   });
   renderClasses();
-}
-
-/** Recognition bars on the class cards, one per class. */
-export function showBars(res: ClassPrediction[]): void {
-  res.forEach(r => {
-    const c = state.classes.find(x => x.name === r.className);
-    if (!c || !c.pFill || !c.pPct) return;
-    c.pFill.style.background = c.color;
-    c.pFill.style.width = (r.probability * 100).toFixed(1) + '%';
-    c.pPct.textContent = (r.probability * 100).toFixed(0) + '%';
-  });
 }
 
 // Drag to reorder (pointer events, so it also works on iPhone and iPad Safari).

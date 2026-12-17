@@ -6,7 +6,11 @@ import { $ } from './ui/dom';
 import { initSamplesDialog } from './ui/samplesDialog';
 import { initTheme } from './ui/theme';
 import { applyStaticText, t } from './i18n';
+import { applyClassNames } from './core/classNames';
+import { applyLaunchUi } from './app/launchUi';
+import { parseLaunchParams } from './core/launch';
 import { loadLocal } from './core/storage';
+import { setStorageScope } from './core/storageKey';
 import { initCamera } from './app/camera';
 import { initExport } from './app/exporter';
 import { initProject } from './app/project';
@@ -24,9 +28,15 @@ initRecording();
 initTraining();
 initExport();
 initProject();
-initSettings();
+const launch = parseLaunchParams(location.search);
+setStorageScope(launch.profile);
+applyLaunchUi(launch);
+initSettings(launch.cfg);
 $('addClass').addEventListener('click', addClass);
-if (!loadLocal()) {
+const restored = loadLocal();
+if (launch.classes) {
+  applyClassNames(launch.classes);
+} else if (!restored) {
   addClass();
   addClass();
 }

@@ -6,6 +6,7 @@ import { collectModel } from '../core/modelFiles';
 import { requireTp, state } from '../core/state';
 import { makeZip, type Bytes } from '../core/zip';
 import { $, downloadBlob, setStatus } from '../ui/dom';
+import { nextFrame, setBusy } from '../ui/busy';
 import { refresh } from '../ui/refresh';
 import { t } from '../i18n';
 
@@ -22,6 +23,10 @@ export async function writeModel(dest: string): Promise<void> {
   const ex = $<HTMLProgressElement>('exportProg');
   const exTxt = $('exportTxt');
   const cb = $<HTMLButtonElement>('exportCancel');
+  const exportBtn = $<HTMLButtonElement>('exportBtn');
+  // the spinner shows on the click itself; the work starts after the browser has painted it
+  setBusy(exportBtn, true);
+  await nextFrame();
   state.exportCancel = false;
   $('exportRow').hidden = false;
   cb.hidden = false;
@@ -87,6 +92,7 @@ export async function writeModel(dest: string): Promise<void> {
     }
   } finally {
     cb.hidden = true;
+    setBusy(exportBtn, false);
     refresh();
   }
 }
