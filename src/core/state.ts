@@ -1,12 +1,16 @@
 // The app's mutable state in one place. The UI and app layers read and write it; nothing else keeps its own copy.
 import { t } from '../i18n';
-import type { ClassItem, Cfg, RecSession, Sample, TmPoseTeachable } from './types';
+import type { ClassItem, Cfg, LoadedModel, RecSession, Sample, TmPoseTeachable } from './types';
 
 export interface AppState {
   classes: ClassItem[];
   colorNext: number;
   /** Show whether the upper body is in frame (profile option). */
   framing: boolean;
+  /** A model loaded from IndexedDB for preview, or null. */
+  loaded: LoadedModel | null;
+  /** Name to save to after each successful training (URL option save=), or null. */
+  autoSaveName: string | null;
   /** TM Pose teachable model, created when the camera starts. */
   tp: TmPoseTeachable | null;
   running: boolean;
@@ -40,6 +44,8 @@ export interface AppState {
 
 export const state: AppState = {
   framing: false,
+  loaded: null,
+  autoSaveName: null,
   classes: [],
   colorNext: 0,
   tp: null,

@@ -1,7 +1,7 @@
 // Camera: start and stop, the frame loop that draws the mirrored square and the skeleton, and the hint line.
 import { EDGES, MIN_CONF } from '../core/constants';
 import { colorOf, requireTp, state } from '../core/state';
-import type { Pose } from '../core/types';
+import type { ClassPrediction, Pose } from '../core/types';
 import { messageOf } from '../core/errors';
 import { $ } from '../ui/dom';
 import { lockStep1 } from '../ui/layout';
@@ -10,6 +10,11 @@ import { showBars } from '../ui/previewPanel';
 import { recordFrame, recLabel, stopRec } from './recording';
 import { currentCfg } from './settingsPanel';
 import { t } from '../i18n';
+
+/** The model that answers the preview: the trained one, or else the loaded one. */
+function previewPredictor(): { predict(x: Float32Array): Promise<ClassPrediction[]> } {
+  return state.trained || !state.loaded ? requireTp() : state.loaded.model;
+}
 
 // Shoulders and hips: the upper body must be in frame for the pose to be taken.
 const FRAMING_KEYPOINTS = [5, 6, 11, 12];
@@ -177,9 +182,9 @@ async function tick(): Promise<void> {
     state.lastPoseAt = performance.now();
     if (state.recording && state.recSession) {
       recordFrame(pose, posenetOutput);
-    } else if (state.trained && state.previewOn) {
-      // preview after training: top class and confidence on the camera, plus the per-class bars
-      const res = await requireTp().predict(posenetOutput);
+    } else if ((state.trained || state.loaded) && state.previewOn) {
+      // preview after training or after loading a saved model: top class and confidence on the camera, plus the per-class bars
+      const res = await previewPredictor().predict(posenetOutput);
       showBars(res);
       const top = res.reduce((a, b) => (b.probability > a.probability ? b : a));
       setHint(`${top.className}　${(top.probability * 100).toFixed(0)}%`, colorOf(top.className));

@@ -103,6 +103,8 @@
     <div class="row part-project" style="margin-top:12px"><label class="muted"><span data-i18n="save.load"></span><input type="file" id="projFile" accept=".json,application/json"></label></div>
     <div id="status"></div>
   </section>
+
+  <button id="savedBtn" class="bottomaction" type="button" data-i18n="saved.button"></button>
 </main>
 <div id="panelHome"></div>
 
@@ -136,6 +138,17 @@
     <button class="ghost" id="dlgClose" data-i18n="dlg.close"></button>
   </div>
 </div>
+
+<!-- saved models in IndexedDB: list, load for preview, delete -->
+<dialog id="savedDlg" class="saved-dlg">
+  <div class="dlg-head"><div class="dlg-title"><span class="dlg-name" data-i18n="saved.title"></span></div></div>
+  <div class="dlg-body">
+    <p class="muted" style="margin:0 0 10px" data-i18n="saved.help"></p>
+    <p id="savedEmpty" class="empty" hidden></p>
+    <ul id="savedList" class="saved-list"></ul>
+  </div>
+  <div class="dlg-foot"><span></span><button class="ghost" id="savedClose" data-i18n="dlg.close"></button></div>
+</dialog>
 
 <!-- confirmation (window.confirm is blocked in the embedded viewer) -->
 <dialog id="confirmDlg">

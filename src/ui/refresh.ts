@@ -14,8 +14,9 @@ export function refresh(): void {
   const ready = state.classes.length >= 2 && state.classes.every(c => c.samples.length > 0);
   $<HTMLButtonElement>('trainBtn').disabled = !ready;
   $<HTMLButtonElement>('exportBtn').disabled = !state.trained;
-  $<HTMLButtonElement>('previewBtn').disabled = !state.trained;
-  if (!state.trained) state.previewOn = false;
+  const canPreview = state.trained || state.loaded !== null;
+  $<HTMLButtonElement>('previewBtn').disabled = !canPreview;
+  if (!canPreview) state.previewOn = false;
   $('previewBtn').setAttribute('aria-pressed', String(state.previewOn));
   syncPreviewPanel();
   if (state.dlgClass && !$('samplesDlg').hidden) renderSamples();

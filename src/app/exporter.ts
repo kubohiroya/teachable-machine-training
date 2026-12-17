@@ -1,5 +1,6 @@
 // Export: writes the trained model to the chosen destination (IndexedDB, Google Drive, ZIP, or three downloads).
 import { META_PREFIX } from '../core/constants';
+import { cleanModelName } from '../core/savedModels';
 import { gdriveSignIn, gdriveUpload } from '../core/drive';
 import { messageOf } from '../core/errors';
 import { collectModel } from '../core/modelFiles';
@@ -10,8 +11,16 @@ import { nextFrame, setBusy } from '../ui/busy';
 import { refresh } from '../ui/refresh';
 import { t } from '../i18n';
 
+/** Saves the trained model to IndexedDB under this name (also used by the API and by the URL option save=). */
+export async function saveToIndexedDb(name: string): Promise<void> {
+  if (!state.trained) throw new Error(t('saved.needTrained'));
+  requireTp().setName(name);
+  await requireTp().model.save('indexeddb://' + name);   // classifier weights and topology
+  localStorage.setItem(META_PREFIX + name, JSON.stringify(requireTp().getMetadata()));
+}
+
 export function modelName(): string {
-  return ($<HTMLInputElement>('modelName').value.trim() || 'pose-model').replace(/[^\w-]/g, '-');
+  return cleanModelName($<HTMLInputElement>('modelName').value) || 'pose-model';
 }
 
 /**
@@ -46,8 +55,7 @@ export async function writeModel(dest: string): Promise<void> {
     exTxt.textContent = t('export.save');
     cb.disabled = true;
     if (dest === 'idb') {
-      await requireTp().model.save('indexeddb://' + name);   // classifier weights and topology
-      localStorage.setItem(META_PREFIX + name, JSON.stringify(requireTp().getMetadata()));
+      await saveToIndexedDb(name);
       $('destInfo').textContent = t('export.destIdb', { name });
       setStatus(t('export.savedIdb', { name }));
     } else if (dest === 'gdrive') {
