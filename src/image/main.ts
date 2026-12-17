@@ -12,6 +12,7 @@ import type { IOHandlerLike } from '../core/types';
 import { makeZip, type Bytes } from '../core/zip';
 import { readZip } from '../core/unzip';
 import { initProjectButtons, renderProjectList } from '../ui/projectList';
+import { downloadModelFiles } from '../ui/dom';
 
 export {};
 
@@ -492,8 +493,9 @@ async function exportModel(): Promise<void> {
     localStorage.setItem(META_PREFIX + PREFIX + name, JSON.stringify(teachable.getMetadata()));
     setStatus(`IndexedDB に「${PREFIX}${name}」として保存しました。`);
   } else {
-    await teachable.save(`downloads://${name}`);
-    setStatus(`「${name}」の3ファイルを書き出しました。`);
+    const tm = teachable;
+    await downloadModelFiles(await captureModelFiles(h => tm.save(h), tm.getMetadata(), 'モデルを取り出せませんでした'));
+    setStatus(`「${name}」の3ファイル（model.json・weights.bin・metadata.json）を書き出しました。`);
   }
 }
 
@@ -779,7 +781,9 @@ function start(): void {
   $('trainBtn').addEventListener('click', () => { void train(); });
   $('previewBtn').addEventListener('click', () => { if (previewModel()) setPreview(!previewOn); });
   $('optDest').addEventListener('change', updateDestInfo);
-  $('exportBtn').addEventListener('click', () => { void exportModel(); });
+  $('exportBtn').addEventListener('click', () => {
+    exportModel().catch(e => setStatus(`書き出しに失敗しました: ${errorText(e)}`));
+  });
   $('savedBtn').addEventListener('click', () => { void openSaved(); });
   $('savedClose').addEventListener('click', () => $<HTMLDialogElement>('savedDlg').close());
   initProjectButtons({

@@ -19,3 +19,16 @@ export function downloadBlob(blob: Blob, filename: string): void {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+/**
+ * Downloads a model as the three files the extension reads: model.json (weights in weights.bin) and metadata.json.
+ * LayersModel.save('downloads://<name>') would give <name>.json and <name>.weights.bin only, without the metadata.
+ */
+export async function downloadModelFiles(files: { modelJson: string; weights: ArrayBuffer; metadata: string }): Promise<void> {
+  const pause = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 300));
+  downloadBlob(new Blob([files.modelJson], { type: 'application/json' }), 'model.json');
+  await pause();   // one download at a time: some browsers drop downloads started together
+  downloadBlob(new Blob([files.weights], { type: 'application/octet-stream' }), 'weights.bin');
+  await pause();
+  downloadBlob(new Blob([files.metadata], { type: 'application/json' }), 'metadata.json');
+}

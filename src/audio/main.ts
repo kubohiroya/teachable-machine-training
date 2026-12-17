@@ -12,7 +12,7 @@ import type { IOHandlerLike } from '../core/types';
 import { makeZip, type Bytes } from '../core/zip';
 import { readZip } from '../core/unzip';
 import { initProjectButtons, renderProjectList } from '../ui/projectList';
-import { downloadBlob } from '../ui/dom';
+import { downloadModelFiles } from '../ui/dom';
 
 export {};
 
@@ -420,15 +420,9 @@ async function exportModel(): Promise<void> {
     await saveToBrowser();
     return;
   }
-  // three files as the extension reads them: model.json (weights in weights.bin) and metadata.json with wordLabels.
-  // transfer.save('downloads://…') would give <name>.json and <name>.weights.bin only, without the labels.
+  // metadata.json carries wordLabels, which the extension's tmAudio.load needs
   const tr = transfer;
-  const files = await captureModelFiles(h => tr.save(h), modelMetadata(tr), 'モデルを取り出せませんでした');
-  downloadBlob(new Blob([files.modelJson], { type: 'application/json' }), 'model.json');
-  await sleep(300);   // one download at a time: some browsers drop downloads started together
-  downloadBlob(new Blob([files.weights], { type: 'application/octet-stream' }), 'weights.bin');
-  await sleep(300);
-  downloadBlob(new Blob([files.metadata], { type: 'application/json' }), 'metadata.json');
+  await downloadModelFiles(await captureModelFiles(h => tr.save(h), modelMetadata(tr), 'モデルを取り出せませんでした'));
   setStatus(`「${cleanName($<HTMLInputElement>('modelName').value)}」の3ファイル（model.json・weights.bin・metadata.json）を書き出しました。`);
 }
 
