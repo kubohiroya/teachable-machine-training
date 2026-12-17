@@ -58,6 +58,8 @@ export interface LaunchParams {
   loadName: string | null;
   /** save=<name>: save to IndexedDB under this name after each training. */
   saveName: string | null;
+  /** session=<name>: a separate working set (for example one suitor). Its classes and samples are kept in IndexedDB. */
+  session: string | null;
 }
 
 const PRESET_KEYS = Object.keys(PRESETS) as PresetKey[];
@@ -89,6 +91,12 @@ export function parseParts(v: string): Part[] {
 /** A non-empty text parameter, or null. */
 function nameParam(q: URLSearchParams, key: string): string | null {
   const v = (q.get(key) ?? '').trim();
+  return v ? v : null;
+}
+
+/** session=<name>: trimmed and capped in length. Unlike model names, any characters are kept. */
+function sessionParam(q: URLSearchParams): string | null {
+  const v = (q.get('session') ?? '').trim().slice(0, 40);
   return v ? v : null;
 }
 
@@ -131,6 +139,7 @@ export function parseLaunchParams(search: string): LaunchParams {
     profile: profile ? (profileName as string) : null,
     modelName: nameParam(q, 'model'),
     loadName: nameParam(q, 'load'),
-    saveName: nameParam(q, 'save')
+    saveName: nameParam(q, 'save'),
+    session: sessionParam(q)
   };
 }

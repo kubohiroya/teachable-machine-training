@@ -90,6 +90,7 @@ export const en: Record<keyof typeof ja, string> = {
   'saved.badName': 'The model name is empty.',
   'saved.needTrained': 'Train the model first.',
   'saved.savedAs': 'Saved to IndexedDB as "{name}".',
+  'sessions.none': 'No sessions to export.',
   'save.help': 'Saves the classes, the captured pose samples and the capture and training settings together. Load the file later to continue without capturing again.',
   'save.modelName': 'Model name',
   'save.dest': 'Export to',
@@ -150,6 +151,7 @@ export const en: Record<keyof typeof ja, string> = {
   'dlg.hintCount': 'One press captures {n} frames automatically. Press again during capture to stop early. Captured poses appear below.',
   'dlg.deleteSelectedAsk': 'Delete the {n} selected samples?',
   'dlg.deleteAllAsk': 'Delete all {n} samples of “{name}”?',
+  'dlg.deleteModelAlso': '\nThe model “{model}” saved in IndexedDB will be deleted too. This cannot be undone.',
   'dlg.deleteClassAsk': 'Delete “{name}”? Its samples will be deleted too.',
   'confirm.no': 'Cancel',
   'confirm.yes': 'Delete'

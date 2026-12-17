@@ -45,6 +45,7 @@ Add options to the address to change the page for a purpose. Without options, th
 - `model=<name>`: the model name used for export and for saving to IndexedDB.
 - `load=<name>`: load the saved IndexedDB model with that name for the preview when the page opens.
 - `save=<name>`: after each successful training, save the model to IndexedDB under that name.
+- `session=<name>`: a working set (for example one student or one suitor). Its classes and samples are kept in IndexedDB under that name, so they survive reloads and stay separate from other sessions and from the default page. The name is shown in the page heading, and it is the default model name unless `model=` is given. Up to 40 characters.
 
 A profile keeps its own saved classes and settings, separate from the default page. Options set the values for the page you open; they do not change the default page's saved data.
 
@@ -67,6 +68,16 @@ const labels = await window.poseModelStore.load('my-pose-model');
 
 // Save the trained model to IndexedDB under this name. Resolves to its URL. Rejects before training.
 const url = await window.poseModelStore.save('my-pose-model');   // 'indexeddb://my-pose-model'
+
+// Export sessions together as one ZIP: a folder per session, with project.json
+// and, for a session with a saved model, model.json, weights.bin and metadata.json.
+// Without names, every session in this browser is included.
+const blob = await window.poseModelStore.exportSessions(['suitor-1', 'suitor-2']);
+await window.poseModelStore.downloadSessions();   // the same, downloaded as sessions.zip
+
+// Delete sessions with their saved models and metadata. Without names, every session and every model saved by this app is deleted.
+// Models saved by other pages on the same origin are not touched. Resolves to the number removed.
+const removedCount = await window.poseModelStore.removeSessions(['suitor-1']);
 ```
 
 Model names keep letters, digits, `_` and `-`; any other character becomes `-` (so `My Model` is saved as `My-Model`).
@@ -78,6 +89,8 @@ Model names keep letters, digits, `_` and `-`; any other character becomes `-` (
 | `savedAt` | Date the model was saved |
 | `bytes` | Size of the topology and weights, in bytes |
 | `metadata` | The classes and versions saved with the model, or `null` |
+
+To run the same deletion from another page on the same origin (for example a workshop page), open this page in a hidden iframe and call `removeSessions()` on its `contentWindow.poseModelStore`.
 
 To use a saved model from another page, the page must be on the same origin (scheme, host, and port), and it must load TensorFlow.js 4.22.0 (the version the page uses). On GitHub Pages, every project site under the same user shares one origin, so they can see the same models. A deletion cannot be undone.
 
