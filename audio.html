@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="音声モデルの作成（TurboWarp の Teachable Machine 拡張で使えるモデルを作ります）。">
+<title>音声モデルの作成</title>
+<script src="https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-teachable-machine@4.6.1/dist/runtime.js"></script>
+</head>
+<body>
+<main>
+  <p class="back" id="backLink" hidden><a href="index.html">← 学習ページの一覧</a></p>
+  <div class="topbar">
+    <h1>音声モデルの作成</h1>
+    <button id="themeBtn" class="themebtn" type="button"></button>
+  </div>
+
+  <section class="card">
+    <p class="step"><span class="n">1</span>マイクを確認する</p>
+    <div class="row" style="margin-top:10px;justify-content:center">
+      <button id="startBtn" class="iconbtn" aria-label="マイクを開始" title="マイクを開始"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button id="stopBtn" class="iconbtn sub" aria-label="停止" title="停止" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+      <button id="cfgBtn" class="iconbtn sub" aria-expanded="false" style="width:auto;border-radius:22px;padding:0 14px;font-size:15px;font-weight:600;gap:6px">⚙️ <span>録音設定</span> <span class="caret" aria-hidden="true">▼</span></button>
+      <span id="camInfo" class="muted">マイクを開始してください。</span>
+    </div>
+    <div id="cfgPanel" class="cfg" hidden>
+      <div class="field"><span>録音の回数（1回 1秒）</span> <input type="number" id="count" value="10" min="3" max="100"></div>
+    </div>
+    <div id="camRow" style="margin-top:12px">
+      <div id="hint" hidden></div>
+      <div id="pvPanel" hidden><div id="pvList"></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <p class="step"><span class="n">2</span>クラスを作って録音する</p>
+      <button id="addClass" class="pill">＋ 追加</button>
+    </div>
+    <p class="muted" style="margin:0 0 10px">クラス名を押すと、録音・削除ができます。</p>
+    <div id="classes" class="classes"></div>
+    <p id="classesEmpty" class="empty" hidden>クラスがありません。「＋ 追加」で作ってください。</p>
+  </section>
+
+  <section class="card">
+    <p class="step" style="margin-bottom:10px"><span class="n">3</span>学習する</p>
+    <div class="row" style="margin-top:12px">
+      <button id="trainBtn" class="primary" disabled>モデルを学習</button>
+      <button id="trainCfgBtn" class="iconbtn sub" aria-expanded="false" style="width:auto;border-radius:22px;padding:0 14px;font-size:15px;font-weight:600;gap:6px"><span>⚙️ 学習設定</span> <span class="caret" aria-hidden="true">▼</span></button>
+      <span id="trainInfo" class="muted">2つ以上のクラスに録音があると学習できます</span>
+    </div>
+    <div id="trainCfgPanel" class="cfg" hidden>
+      <div class="field"><span>エポック数</span> <input type="number" id="epochs" value="25" min="1" max="200"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="previewBtn" class="iconbtn sub" aria-pressed="false" disabled style="width:auto;border-radius:22px;padding:0 14px;font-size:15px;font-weight:600">プレビュー</button>
+      <span class="muted">学習後、話し声や音で認識結果を確認できます</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <p class="step" style="margin-bottom:10px"><span class="n">4</span>データの読み込み・書き出し・保存</p>
+    <p class="muted" style="line-height:1.5;margin:0 0 12px">学習したモデルを、選んだ書き出し先に書き出します。</p>
+    <div class="cfgrow">
+      <label class="fieldinline">モデル名 <input type="text" id="modelName" value="my-audio-model" maxlength="40"></label>
+      <label class="fieldinline">書き出し先 <select id="optDest">
+        <option value="idb">IndexedDB（既定）</option>
+        <option value="download">ダウンロード（3ファイル）</option>
+      </select></label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="exportBtn" class="primary" disabled>書き出し</button>
+      <span id="destInfo" class="muted"></span>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="resetBtn" class="link danger">すべてリセット</button>
+    </div>
+    <div id="status"></div>
+  </section>
+
+  <button id="savedBtn" class="bottomaction" type="button">保存済みモデル（IndexedDB）を開く</button>
+</main>
+<div id="panelHome" hidden></div>
+
+<!-- class detail: record, rename and delete. Shown under the open class card. -->
+<div id="samplesDlg" class="cdetail" hidden>
+  <div class="dlg-head">
+    <div class="dlg-title"><i class="dot" id="dlgDot"></i><span class="dlg-name" id="dlgName"></span></div>
+  </div>
+  <div class="dlg-body">
+    <button id="dlgRec" class="recbtn">🔴 録音（1秒）</button>
+    <p class="hintsmall">回数の欄で指定した回数ぶん、1秒ずつ録音します。</p>
+    <p id="dlgCount" class="muted"></p>
+  </div>
+  <div class="dlg-foot">
+    <button class="link danger" id="dlgDelClass">🗑️ このクラスを削除</button>
+    <button class="ghost" id="dlgClose">閉じる</button>
+  </div>
+</div>
+
+<!-- saved models in IndexedDB: list, delete -->
+<dialog id="savedDlg" class="saved-dlg">
+  <div class="dlg-head"><div class="dlg-title"><span class="dlg-name">保存済みモデル（IndexedDB）</span></div></div>
+  <div class="dlg-body">
+    <p class="muted" style="margin:0 0 10px">このブラウザに保存したモデルです。</p>
+    <p id="savedEmpty" class="empty" hidden>保存済みのモデルはありません。</p>
+    <ul id="savedList" class="saved-list"></ul>
+  </div>
+  <div class="dlg-foot"><span></span><button class="ghost" id="savedClose">閉じる</button></div>
+</dialog>
+
+<!-- confirmation (window.confirm is blocked in the embedded viewer) -->
+<dialog id="confirmDlg">
+  <div class="dlg-body" id="confirmText"></div>
+  <div class="dlg-foot">
+    <button class="ghost" id="confirmNo">キャンセル</button>
+    <button class="link danger" id="confirmYes">削除</button>
+  </div>
+</dialog>
+
+<script type="module" src="/src/audio/main.ts"></script>
+</body>
+</html>
