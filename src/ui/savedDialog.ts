@@ -1,6 +1,8 @@
 // 「保存済みモデル」ダイアログ: IndexedDB に保存したモデルの一覧・読み込み（プレビュー用）・削除。
 import { deleteSavedModel, listSavedModels, type SavedModel } from '../core/savedModels';
 import { loadForPreview } from '../app/modelStore';
+import { loadProjectBlob } from '../app/project';
+import { deleteProject, getProject, listProjects, type ProjectInfo } from '../core/bundle';
 import { messageOf } from '../core/errors';
 import { state } from '../core/state';
 import { confirmAsk } from './confirm';
@@ -55,6 +57,69 @@ export async function renderSavedList(): Promise<void> {
   }
 }
 
+function projectRow(p: ProjectInfo): HTMLElement {
+  const li = el('li', 'saved-item');
+  const main = el('div', 'saved-main');
+  main.append(el('div', 'saved-name', p.name));
+  main.append(el('div', 'saved-meta', t('saved.meta', {
+    date: new Date(p.savedAt).toLocaleString(),
+    classes: 0,
+    kb: Math.max(1, Math.round(p.bytes / 1024))
+  })));
+  const actions = el('div', 'saved-actions');
+  const loadBtn = el('button', 'pill', t('saved.load'));
+  loadBtn.type = 'button';
+  loadBtn.addEventListener('click', () => { void loadProject(p); });
+  const delBtn = el('button', 'link danger', t('saved.delete'));
+  delBtn.type = 'button';
+  delBtn.addEventListener('click', () => {
+    confirmAsk(t('saved.deleteAsk', { name: p.name }), () => { void removeProject(p.name); });
+  });
+  actions.append(loadBtn, delBtn);
+  li.append(main, actions);
+  return li;
+}
+
+/** Fills the projects list from IndexedDB. */
+export async function renderProjectList(): Promise<void> {
+  const box = $('projectsList');
+  const empty = $('projectsEmpty');
+  box.textContent = '';
+  try {
+    const projects = await listProjects();
+    empty.hidden = projects.length > 0;
+    projects.forEach(p => box.append(projectRow(p)));
+  } catch (e) {
+    empty.hidden = false;
+    empty.textContent = t('saved.failed', { message: messageOf(e) });
+  }
+}
+
+async function loadProject(p: ProjectInfo): Promise<void> {
+  try {
+    const blob = await getProject(p.name);
+    if (!blob) throw new Error(t('saved.notFound', { name: p.name }));
+    await loadProjectBlob(blob);
+    setStatus(t('project.loadedFrom', { name: p.name }));
+    $<HTMLDialogElement>('savedDlg').close();
+  } catch (e) {
+    setStatus(t('project.failed', { message: messageOf(e) }));
+  } finally {
+    refresh();
+  }
+}
+
+async function removeProject(name: string): Promise<void> {
+  try {
+    await deleteProject(name);
+    setStatus(t('saved.deleted', { name }));
+  } catch (e) {
+    setStatus(t('saved.failed', { message: messageOf(e) }));
+  } finally {
+    await renderProjectList();
+  }
+}
+
 async function load(m: SavedModel): Promise<void> {
   try {
     await loadForPreview(m.name);
@@ -84,6 +149,7 @@ export function initSavedDialog(): void {
   const dlg = $<HTMLDialogElement>('savedDlg');
   $('savedBtn').addEventListener('click', () => {
     void renderSavedList();
+    void renderProjectList();
     dlg.showModal();
   });
   $('savedClose').addEventListener('click', () => dlg.close());

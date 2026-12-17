@@ -3,36 +3,48 @@
 <rect width="960" height="430" fill="#ffffff"/>
 <text x="30" y="24" font-size="14" fill="#4a5568">Collect samples</text>
 <rect x="30" y="36" width="280" height="84" rx="12" fill="#ebf4ff" stroke="#2b6cb0" stroke-width="1.5"/>
-<text x="46" y="62" font-size="17" font-weight="700" fill="#1a365d">Pose <tspan font-size="13" font-weight="400" fill="#4a5568">(pose.html)</tspan></text>
-<text x="46" y="92" font-size="14" fill="#2d3748">Camera · 17 keypoints</text>
+<g transform="translate(46.0,46.0) scale(1.25)" fill="none" stroke="#2b6cb0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M3 17l5-5 4 4 3-3 6 6"/></g>
+<text x="86" y="62" font-size="15.5" font-weight="700" fill="#1a365d">Image page <tspan font-size="13" font-weight="400" fill="#4a5568">(image.html)</tspan></text>
+<text x="86" y="92" font-size="13" fill="#2d3748">Camera → photo samples</text>
 <line x1="170" y1="120" x2="170" y2="178" stroke="#4a5568" stroke-width="1.5" marker-end="url(#arr)"/>
 <rect x="340" y="36" width="280" height="84" rx="12" fill="#ebf4ff" stroke="#2b6cb0" stroke-width="1.5"/>
-<text x="356" y="62" font-size="17" font-weight="700" fill="#1a365d">Image <tspan font-size="13" font-weight="400" fill="#4a5568">(image.html)</tspan></text>
-<text x="356" y="92" font-size="14" fill="#2d3748">Camera · photos</text>
+<g transform="translate(356.0,46.0) scale(1.25)" fill="none" stroke="#2b6cb0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></g>
+<text x="396" y="62" font-size="15.5" font-weight="700" fill="#1a365d">Sound page <tspan font-size="13" font-weight="400" fill="#4a5568">(audio.html)</tspan></text>
+<text x="396" y="92" font-size="13" fill="#2d3748">Microphone → 1 s samples</text>
 <line x1="480" y1="120" x2="480" y2="178" stroke="#4a5568" stroke-width="1.5" marker-end="url(#arr)"/>
 <rect x="650" y="36" width="280" height="84" rx="12" fill="#ebf4ff" stroke="#2b6cb0" stroke-width="1.5"/>
-<text x="666" y="62" font-size="17" font-weight="700" fill="#1a365d">Sound <tspan font-size="13" font-weight="400" fill="#4a5568">(audio.html)</tspan></text>
-<text x="666" y="92" font-size="14" fill="#2d3748">Microphone · 1-second clips</text>
+<g transform="translate(666.0,46.0) scale(1.25)" fill="none" stroke="#2b6cb0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v7M6 10l6 1 6-1M12 15l-4 6M12 15l4 6"/></g>
+<text x="706" y="62" font-size="15.5" font-weight="700" fill="#1a365d">Pose page <tspan font-size="13" font-weight="400" fill="#4a5568">(pose.html)</tspan></text>
+<text x="706" y="92" font-size="13" fill="#2d3748">Camera → pose samples (17 keypoints)</text>
 <line x1="790" y1="120" x2="790" y2="178" stroke="#4a5568" stroke-width="1.5" marker-end="url(#arr)"/>
 <rect x="30" y="180" width="900" height="66" rx="12" fill="#fff7ed" stroke="#c05621" stroke-width="1.5"/>
-<text x="480" y="208" font-size="17" font-weight="700" text-anchor="middle" fill="#7b341e">Train, then preview with the camera or microphone</text>
-<text x="480" y="232" font-size="13" text-anchor="middle" fill="#4a5568">TensorFlow.js 4.22.0, in the browser</text>
+<text x="480" y="208" font-size="17" font-weight="700" text-anchor="middle" fill="#7b341e">Train → preview (check with the camera or microphone)</text>
+<text x="480" y="232" font-size="13" text-anchor="middle" fill="#4a5568">TensorFlow.js 4.22.0, runs in the browser</text>
 <text x="30" y="276" font-size="14" fill="#4a5568">Export or save (choose the destination)</text>
-<line x1="480" y1="246" x2="480" y2="290" stroke="#4a5568" stroke-width="1.5" marker-end="url(#arr)"/>
-<rect x="20" y="290" width="172" height="62" rx="10" fill="#f0fff4" stroke="#2f855a" stroke-width="1.5"/>
-<text x="106" y="316" font-size="15" font-weight="700" text-anchor="middle" fill="#22543d">IndexedDB</text>
-<text x="106" y="337" font-size="12.5" text-anchor="middle" fill="#2d3748">this browser</text>
-<rect x="207" y="290" width="172" height="62" rx="10" fill="#f0fff4" stroke="#2f855a" stroke-width="1.5"/>
-<text x="293" y="316" font-size="15" font-weight="700" text-anchor="middle" fill="#22543d">Download</text>
-<text x="293" y="337" font-size="12.5" text-anchor="middle" fill="#2d3748">3 files</text>
-<rect x="394" y="290" width="172" height="62" rx="10" fill="#f0fff4" stroke="#2f855a" stroke-width="1.5"/>
-<text x="480" y="316" font-size="15" font-weight="700" text-anchor="middle" fill="#22543d">ZIP</text>
-<text x="480" y="337" font-size="12.5" text-anchor="middle" fill="#2d3748">1 file · pose only</text>
-<rect x="581" y="290" width="172" height="62" rx="10" fill="#f0fff4" stroke="#2f855a" stroke-width="1.5"/>
-<text x="667" y="316" font-size="15" font-weight="700" text-anchor="middle" fill="#22543d">Project ZIP</text>
-<text x="667" y="337" font-size="12.5" text-anchor="middle" fill="#2d3748">samples · pose only</text>
-<rect x="768" y="290" width="172" height="62" rx="10" fill="#f0fff4" stroke="#2f855a" stroke-width="1.5"/>
-<text x="854" y="316" font-size="15" font-weight="700" text-anchor="middle" fill="#22543d">Google Drive</text>
-<text x="854" y="337" font-size="12.5" text-anchor="middle" fill="#2d3748">pose page only</text>
-<text x="480" y="390" font-size="14" text-anchor="middle" fill="#2d3748">The TurboWarp Teachable Machine extension loads model.json, weights.bin and metadata.json.</text>
+<line x1="480" y1="246" x2="480" y2="288" stroke="#4a5568" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="20" y="288" width="172" height="90" rx="10" fill="#f0fff4" stroke="#2f855a" stroke-width="1.5"/>
+<text x="106" y="308" font-size="14.5" font-weight="700" text-anchor="middle" fill="#22543d">IndexedDB</text>
+<text x="106" y="329" font-size="12.5" text-anchor="middle" fill="#2d3748">Model</text>
+<g transform="translate(69.8,340.0) scale(0.85)" fill="none" stroke="#2b6cb0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M3 17l5-5 4 4 3-3 6 6"/></g>
+<g transform="translate(95.8,340.0) scale(0.85)" fill="none" stroke="#2b6cb0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></g>
+<g transform="translate(121.8,340.0) scale(0.85)" fill="none" stroke="#2b6cb0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v7M6 10l6 1 6-1M12 15l-4 6M12 15l4 6"/></g>
+<rect x="207" y="288" width="172" height="90" rx="10" fill="#f0fff4" stroke="#2f855a" stroke-width="1.5"/>
+<text x="293" y="308" font-size="14.5" font-weight="700" text-anchor="middle" fill="#22543d">Download</text>
+<text x="293" y="329" font-size="12.5" text-anchor="middle" fill="#2d3748">Model, 3 files</text>
+<g transform="translate(256.8,340.0) scale(0.85)" fill="none" stroke="#2b6cb0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M3 17l5-5 4 4 3-3 6 6"/></g>
+<g transform="translate(282.8,340.0) scale(0.85)" fill="none" stroke="#2b6cb0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></g>
+<g transform="translate(308.8,340.0) scale(0.85)" fill="none" stroke="#2b6cb0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v7M6 10l6 1 6-1M12 15l-4 6M12 15l4 6"/></g>
+<rect x="394" y="288" width="172" height="90" rx="10" fill="#f0fff4" stroke="#2f855a" stroke-width="1.5"/>
+<text x="480" y="308" font-size="14.5" font-weight="700" text-anchor="middle" fill="#22543d">Download</text>
+<text x="480" y="329" font-size="12.5" text-anchor="middle" fill="#2d3748">Model, ZIP (1 file)</text>
+<g transform="translate(469.8,340.0) scale(0.85)" fill="none" stroke="#2b6cb0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v7M6 10l6 1 6-1M12 15l-4 6M12 15l4 6"/></g>
+<rect x="581" y="288" width="172" height="90" rx="10" fill="#f0fff4" stroke="#2f855a" stroke-width="1.5"/>
+<text x="667" y="308" font-size="14.5" font-weight="700" text-anchor="middle" fill="#22543d">Download</text>
+<text x="667" y="329" font-size="12.5" text-anchor="middle" fill="#2d3748">Samples + settings</text>
+<g transform="translate(656.8,340.0) scale(0.85)" fill="none" stroke="#2b6cb0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v7M6 10l6 1 6-1M12 15l-4 6M12 15l4 6"/></g>
+<rect x="768" y="288" width="172" height="90" rx="10" fill="#f0fff4" stroke="#2f855a" stroke-width="1.5"/>
+<text x="854" y="308" font-size="14.5" font-weight="700" text-anchor="middle" fill="#22543d">Google Drive</text>
+<text x="854" y="329" font-size="12.5" text-anchor="middle" fill="#2d3748">Model, link sharing</text>
+<g transform="translate(843.8,340.0) scale(0.85)" fill="none" stroke="#2b6cb0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v7M6 10l6 1 6-1M12 15l-4 6M12 15l4 6"/></g>
+<text x="480" y="410" font-size="14" text-anchor="middle" fill="#2d3748">The TurboWarp Teachable Machine extension loads model.json, weights.bin and metadata.json.</text>
 </svg>

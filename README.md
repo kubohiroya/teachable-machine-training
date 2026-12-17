@@ -1,9 +1,8 @@
 # teachable-machine-training
 
-Browser pages that train Teachable Machine models (pose, image, and sound) in the formats used by the
-[TurboWarp Teachable Machine extension](https://github.com/kubohiroya/turbowarp-teachable-machine).
-They work on WebKit and iOS/iPadOS, where Google's Teachable Machine site cannot create projects.
-The trained models are files that the extension loads as they are.
+A browser-based replacement for the Google Teachable Machine site. It trains pose, image, and sound models with the latest TensorFlow.js (4.22.0), and runs in the browser, including WebKit-based browsers such as Safari on iOS and iPadOS, where the Google site cannot create projects. Training and saving happen in the browser. Models are not uploaded to the cloud; the optional Google Drive export is the only upload.
+
+The pages are also designed to work with the [TurboWarp Teachable Machine extension](https://github.com/kubohiroya/turbowarp-teachable-machine). They write the files that the extension loads as they are: `model.json`, `weights.bin`, and `metadata.json`.
 
 **Live pages:** https://kubohiroya.github.io/teachable-machine-training/ (the portal links to the three pages)
 
@@ -29,38 +28,35 @@ The portal (`index.html`) links to the three pages. Opening `index.html` with a 
 
 ![Pose page](docs/screenshots/pose.png)
 
-1. **Check the camera.** Press the camera button. The ⚙️ panel sets the capture: start delay, capture FPS, and frames per capture. Presets are *Standard* (3 s, 2 FPS, 20 frames), *Quick* (1 s, 3 FPS, 15 frames), and *Slow* (5 s, 1 FPS, 30 frames). A frame count of 0 means "hold": samples are captured while the button is held.
-2. **Create classes and capture poses.** Press **＋ Add**, then press the class to open its panel. Capture, rename, select, and delete samples there. Drag the grip to reorder classes.
-3. **Train.** Press **Train model** once every class has a sample. Training settings (epochs, learning rate, batch size, units) are under ⚙️ Training settings. Press **Preview** to check the model with the camera.
-4. **Export or save.** Choose a destination, then press **Export**:
-   - **IndexedDB** (default): stored in this browser.
-   - **Download (3 files)**: `model.json`, `weights.bin`, and `metadata.json`.
-   - **Download as ZIP (1 file)**: the same three files in one `.zip`.
-   - **Google Drive**: uploads the files to a folder named after the model and makes it readable by anyone with the link.
-
-   **Save (ZIP)** is different. It saves a *project*: the classes, the photos and poses of the samples, and the settings, in one `.zip` (`project.json` plus one JPEG per photo). Use **Load ZIP file** to continue later without capturing again. Older `.json` project files still load.
+1. **Check the camera and captured images.** Press **Start camera** (the camera button). Under **Capture settings**, set **Start delay (seconds)**, **Capture FPS (frames/second)**, and **Frames per capture (0 = hold)**. **Value set** offers *Standard (3 s, 2 FPS, 20 frames)*, *Quick (1 s, 3 FPS, 15 frames)*, *Slow (5 s, 1 FPS, 30 frames)*, and *Custom*. With 0 frames, samples are captured while the button is held.
+2. **Create classes and capture poses.** Press **＋ Add**. Tap a class name to capture, rename, or delete its samples. In the class panel, press **🔴 Capture**. The panel also has **Rename class**, **Select all**, **Delete selected**, **Delete all**, and **🗑️ Delete this class**. Drag a class's handle to reorder the classes.
+3. **Train.** Press **Train model** once every class has a sample. Set **Epochs**, **Learning rate**, **Batch size**, and **Hidden units** under **⚙️ Training settings**. Press **Preview** to check the model with the camera.
+4. **Load, export and save data.** Choose **Export to**: **IndexedDB (default)**, **Download (3 files)**, **Download as ZIP (1 file)**, or **Google Drive (link sharing)**. Then press **Export**.
+   - **Save (ZIP)** saves the classes, the samples, and the settings in one `.zip` (`project.json` plus one JPEG per photo). Use **Load ZIP file** to continue later without capturing again. Older `.json` project files still load.
 
 Nothing is written automatically. Press **Export** when the model is ready.
 
-At the bottom of the page, **Saved models (IndexedDB)** lists the models kept in this browser. You can load one for the preview or delete it. Deleting cannot be undone. Loading a model does not change the model you trained on the page.
+At the bottom of the page, **Saved models (IndexedDB)** lists the models kept in this browser. **Load** brings one into the preview, and **Delete** removes it. Deleting cannot be undone. Loading a model does not change the model you trained on the page.
 
 ### Image page (`image.html`)
 
 ![Image model page](docs/screenshots/image.png)
 
-1. **Check the camera.** Press the camera button. ⚙️ 標準 sets the start delay (3 s), capture FPS (2), and frames per capture (20).
-2. **Create classes and capture.** Press **＋ 追加**, then press a class to open its panel. **撮影** captures the set number of frames. You can rename, select, and delete photos there.
-3. **Train.** **モデルを学習** trains the model; ⚙️ 学習設定 sets the epochs, learning rate, batch size, and units. **プレビュー** checks the result with the camera.
-4. **Export.** Choose 書き出し先 (IndexedDB or three downloaded files) and press **書き出し**. Models saved to IndexedDB are named `image-<name>`.
+The labels are in Japanese; the English in brackets is what they mean.
+
+1. **Check the camera.** Press the camera button. **⚙️ 標準** (Standard) sets the start delay (3 s), capture FPS (2), and frames per capture (20).
+2. **Create classes and capture.** Press **＋ 追加** (Add), then press a class to open its panel. **撮影** (Capture) takes the set number of frames. You can rename, select, and delete photos there.
+3. **Train.** **モデルを学習** (Train model) trains the model. **⚙️ 学習設定** (Training settings) sets the epochs, learning rate, batch size, and units. **プレビュー** (Preview) checks the result with the camera.
+4. **Export.** Choose **書き出し先** (Export to): IndexedDB, or three downloaded files. Then press **書き出し** (Export). Models saved to IndexedDB are named `image-<name>`.
 
 ### Sound page (`audio.html`)
 
 ![Sound model page](docs/screenshots/audio.png)
 
-1. **Check the microphone.** Press the microphone button. ⚙️ 録音設定 sets 回数, the number of one-second recordings per press (default 10).
-2. **Create classes and record.** Press **＋ 追加**, then press a class to record into it. Each press records one second, as many times as 回数. Delete a class from its panel. The class name is fixed when the class is created.
-3. **Train.** **モデルを学習** trains the model (⚙️ 学習設定 sets the epochs). **プレビュー** shows a bar per class for the sound it hears.
-4. **Export.** Choose 書き出し先 and press **書き出し**. Models saved to IndexedDB are named `audio-<name>`.
+1. **Check the microphone.** Press the microphone button. **⚙️ 録音設定** (Recording settings) sets **回数** (count), the number of one-second recordings per press (default 10).
+2. **Create classes and record.** Press **＋ 追加** (Add), then press a class to record into it. Each press records one second, as many times as the count. Delete a class from its panel. The class name is fixed when the class is created.
+3. **Train.** **モデルを学習** (Train model) trains the model. **⚙️ 学習設定** (Training settings) sets the epochs. **プレビュー** (Preview) shows a bar per class for the sound it hears.
+4. **Export.** Choose **書き出し先** (Export to) and press **書き出し** (Export). Models saved to IndexedDB are named `audio-<name>`.
 
 The image and sound pages are in Japanese only for now.
 
@@ -135,6 +131,14 @@ Model names keep letters, digits, `_` and `-`; any other character becomes `-` (
 To run the same deletion from another page on the same origin (for example a workshop page), open this page in a hidden iframe and call `removeSessions()` on its `contentWindow.poseModelStore`.
 
 To use a saved model from another page, that page must be on the same origin (scheme, host, and port) and load TensorFlow.js 4.22.0, the version the pages use. On GitHub Pages, every project site under the same user shares one origin, so they see the same models. Deleting cannot be undone.
+
+## Data and privacy
+
+Everything stays in your browser unless you choose Google Drive.
+
+- The pages load the Teachable Machine runtime from jsDelivr, and the pose page also loads Google's sign-in script (used only for Google Drive). Apart from these, the pages send nothing to a server.
+- The camera and microphone run only while you start them, and only while the page is open.
+- Models, sessions, and saved projects are kept in this browser's IndexedDB for this origin. Clearing the site data or the browser storage deletes them.
 
 ## Development
 
