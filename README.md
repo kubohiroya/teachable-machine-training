@@ -7,8 +7,8 @@ The output is three files (`model.json`, `weights.bin`, `metadata.json`) that th
 
 - Language: English or Japanese, chosen from your browser's language setting.
 - Theme: light, dark, or automatic (follows the system). Change it with the button at the top right.
-- Built with Vite and TypeScript.- Customizable with URL options. For example, `?profile=kyozai` opens a simplified classroom version with fixed classes and one save button. You can also set the class names, capture settings and hidden parts yourself. See [Options in the URL](#options-in-the-url).
- The logic and the view are kept apart, so the page can later move to React.
+- Customizable with URL options. For example, `?profile=kyozai` opens a simplified classroom version with fixed classes and one save button. You can also set the class names, capture settings and hidden parts yourself. See [Options in the URL](#options-in-the-url).
+- Built with Vite and TypeScript. The logic and the view are kept apart, so the page can later move to React.
 
 **Live page:** https://kubohiroya.github.io/teachable-machine-training/
 
