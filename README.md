@@ -21,7 +21,7 @@ The page works from HTTPS (or `localhost`), because browsers allow the camera on
 1. **Check the camera.** Press the camera button. The ⚙️ panel sets the start delay, the frame rate, and the number of frames per capture. Presets are Standard, Quick, and Slow.
 2. **Create classes and capture poses.** Press a class name to open its panel. Hold **Capture** to record while it is held, or set a frame count to record that many frames with one press. You can rename, reorder (drag the grip), select, and delete samples.
 3. **Train.** Press **Train model** once every class has at least one sample. Training settings are under ⚙️ Training settings. Press **Preview** to check the results with the camera.
-4. **Export and save.** Choose a destination, then press **Export**:
+4. **Load, export and save data.** Choose a destination, then press **Export**:
    - **IndexedDB**: stored in this browser (default).
    - **Download (3 files)**: `model.json`, `weights.bin`, and `metadata.json`.
    - **ZIP**: one `.zip` file with the three files.
@@ -30,6 +30,8 @@ The page works from HTTPS (or `localhost`), because browsers allow the camera on
    **Save (file)** writes a project file with the classes, samples, and settings, so you can continue later without capturing again. **Load** reads it back.
 
 Nothing is written automatically after training. Press **Export** when you are satisfied with the model.
+
+At the bottom of the page, **Saved models (IndexedDB)** lists the models kept in this browser. **Load** brings one into the preview, so you can check it with the camera without training again. **Delete** removes it (it cannot be undone). Loading a model does not change the model you trained on this page, and a loaded model is forgotten when the page is reloaded.
 
 ### Options in the URL
 
@@ -40,10 +42,44 @@ Add options to the address to change the page for a purpose. Without options, th
 - `preset=std|fast|slow`, `delay=`, `fps=`, `count=`, `poseOnly=0|1`: capture settings. Individual values override the preset.
 - `hide=settings,trainSettings,classEdit,samples,save,project`: hide the listed parts.
 - `submit=`: the label of the save button.
+- `model=<name>`: the model name used for export and for saving to IndexedDB.
+- `load=<name>`: load the saved IndexedDB model with that name for the preview when the page opens.
+- `save=<name>`: after each successful training, save the model to IndexedDB under that name.
 
 A profile keeps its own saved classes and settings, separate from the default page. Options set the values for the page you open; they do not change the default page's saved data.
 
 Example: `…/teachable-machine-training/?profile=kyozai&count=30`
+
+## Saved models (IndexedDB) API
+
+Models exported to **IndexedDB** stay in this browser. The page lists them in the dialog at the bottom (see Using the page), and exposes an API to list, load, save and delete them. The API is available as `window.poseModelStore` on the page and in the browser console.
+
+```js
+// List the saved models, newest first
+const models = await window.poseModelStore.list();
+// [{ name, url, savedAt, bytes, metadata }, …]
+
+// Delete one by name (its metadata is removed too). Resolves to false when there is no such model.
+const removed = await window.poseModelStore.remove('my-pose-model');
+
+// Load a saved model for the preview. Resolves to its class names. Rejects when there is no such model.
+const labels = await window.poseModelStore.load('my-pose-model');
+
+// Save the trained model to IndexedDB under this name. Resolves to its URL. Rejects before training.
+const url = await window.poseModelStore.save('my-pose-model');   // 'indexeddb://my-pose-model'
+```
+
+Model names keep letters, digits, `_` and `-`; any other character becomes `-` (so `My Model` is saved as `My-Model`).
+
+| Field | Meaning |
+| --- | --- |
+| `name` | The model name (the 「モデル名」 used at export) |
+| `url` | `indexeddb://<name>`, for `tf.loadLayersModel(url)` |
+| `savedAt` | Date the model was saved |
+| `bytes` | Size of the topology and weights, in bytes |
+| `metadata` | The classes and versions saved with the model, or `null` |
+
+To use a saved model from another page, the page must be on the same origin (scheme, host, and port), and it must load TensorFlow.js 4.22.0 (the version the page uses). On GitHub Pages, every project site under the same user shares one origin, so they can see the same models. A deletion cannot be undone.
 
 ## Development
 

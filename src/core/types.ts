@@ -20,8 +20,6 @@ export interface ClassItem {
   el?: HTMLElement;
   nameEl?: HTMLElement;
   counter?: HTMLElement;
-  pFill?: HTMLElement;
-  pPct?: HTMLElement;
 }
 
 /** Capture settings: start delay (s), frames per second, frames per press (0 = hold to record). */
@@ -103,15 +101,39 @@ export interface TmPoseTeachable {
   save(destination: string): Promise<unknown>;
 }
 
+/** Information TensorFlow.js keeps for a saved model. */
+export interface StoredModelInfo {
+  dateSaved: Date;
+  modelTopologyBytes?: number;
+  weightDataBytes?: number;
+}
+
 export interface TfRuntime {
   setBackend(name: string): Promise<boolean>;
   ready(): Promise<void>;
   getBackend(): string;
   version: { tfjs: string };
+  io: {
+    listModels(): Promise<Record<string, StoredModelInfo>>;
+    removeModel(url: string): Promise<StoredModelInfo>;
+  };
+}
+
+/** A model read back from IndexedDB, for preview only (it cannot be trained further). */
+export interface LoadedPoseModel {
+  predict(x: Float32Array): Promise<ClassPrediction[]>;
+}
+
+export interface LoadedModel {
+  name: string;
+  labels: string[];
+  model: LoadedPoseModel;
 }
 
 export interface TmPoseRuntime {
   createTeachable(metadata: Record<string, unknown>): Promise<TmPoseTeachable>;
+  /** Builds a predictor from a model URL and its metadata (an object, or a URL to fetch). */
+  load(modelUrl: string, metadata: Record<string, unknown>): Promise<LoadedPoseModel>;
 }
 
 export interface GoogleTokenResponse {
@@ -146,5 +168,14 @@ declare global {
   var tmPose: TmPoseRuntime;
   interface Window {
     google?: GoogleGis;
+    /** Saved-model API for other pages on this origin (see README). */
+    poseModelStore?: {
+      /** Loads a saved model for the preview; resolves to its class names. */
+      load: (name: string) => Promise<string[]>;
+      /** Saves the trained model under this name; resolves to its indexeddb:// URL. */
+      save: (name: string) => Promise<string>;
+      list: () => Promise<import('./savedModels').SavedModel[]>;
+      remove: (name: string) => Promise<boolean>;
+    };
   }
 }

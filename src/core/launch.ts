@@ -52,6 +52,12 @@ export interface LaunchParams {
   submit: string | null;
   /** Profile name, used to keep its saved data apart from the default page. */
   profile: string | null;
+  /** model=<name>: the model name field. */
+  modelName: string | null;
+  /** load=<name>: a saved model to load for the preview at startup. */
+  loadName: string | null;
+  /** save=<name>: save to IndexedDB under this name after each training. */
+  saveName: string | null;
 }
 
 const PRESET_KEYS = Object.keys(PRESETS) as PresetKey[];
@@ -78,6 +84,12 @@ export function parseClassNames(v: string): string[] {
 export function parseParts(v: string): Part[] {
   const wanted = v.split(',').map(s => s.trim());
   return PARTS.filter(p => wanted.includes(p));
+}
+
+/** A non-empty text parameter, or null. */
+function nameParam(q: URLSearchParams, key: string): string | null {
+  const v = (q.get(key) ?? '').trim();
+  return v ? v : null;
 }
 
 export function parseLaunchParams(search: string): LaunchParams {
@@ -116,6 +128,9 @@ export function parseLaunchParams(search: string): LaunchParams {
     hide: PARTS.filter(p => hide.has(p)),
     framing: profile?.framing ?? false,
     submit: q.get('submit') || profile?.submit || null,
-    profile: profile ? (profileName as string) : null
+    profile: profile ? (profileName as string) : null,
+    modelName: nameParam(q, 'model'),
+    loadName: nameParam(q, 'load'),
+    saveName: nameParam(q, 'save')
   };
 }

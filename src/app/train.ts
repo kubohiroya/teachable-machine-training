@@ -3,6 +3,7 @@ import { requireTp, state } from '../core/state';
 import { messageOf } from '../core/errors';
 import { $, setStatus } from '../ui/dom';
 import { nextFrame, setBusy } from '../ui/busy';
+import { saveAs } from './modelStore';
 import { refresh } from '../ui/refresh';
 import { t } from '../i18n';
 
@@ -74,6 +75,15 @@ export async function train(): Promise<void> {
         ptxt.textContent = t('train.done');
         // nothing is written automatically: 「プレビュー」 checks the model, 「書き出し」 in step 4 saves it
         $('trainInfo').textContent = t('train.doneInfo');
+        // URL option save=<name>: write the model to IndexedDB under that name
+        if (state.autoSaveName) {
+          try {
+            await saveAs(state.autoSaveName);
+            setStatus(t('saved.savedAs', { name: state.autoSaveName }));
+          } catch (e) {
+            setStatus(t('saved.failed', { message: messageOf(e) }));
+          }
+        }
       }
     }
     if (state.jobCancel) {
