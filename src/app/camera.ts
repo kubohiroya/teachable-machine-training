@@ -159,7 +159,7 @@ function drawPose(pose: Pose | null): void {
   const kp = pose.keypoints;
   drawSkeleton(ctx, i => {
     const k = kp[i];
-    return k ? [k.x, k.y, k.score] : [0, 0, 0];
+    return k ? [k.position.x, k.position.y, k.score] : [0, 0, 0];
   }, S);
 }
 

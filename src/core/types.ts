@@ -39,10 +39,11 @@ export interface RecSession {
   handsFree: boolean;
 }
 
+/** A PoseNet keypoint: its position in pixels of the estimated canvas, and its confidence. */
 export interface Keypoint {
-  x: number;
-  y: number;
+  position: { x: number; y: number };
   score: number;
+  part?: string;
 }
 
 export interface Pose {
