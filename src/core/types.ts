@@ -51,7 +51,7 @@ export interface Pose {
 }
 
 export interface EstimateResult {
-  pose: Pose | null;
+  pose: Pose | null | undefined;
   posenetOutput: Float32Array;
 }
 
@@ -92,6 +92,7 @@ export interface TmPoseTeachable {
   model: { save(handler: IOHandlerLike | string): Promise<unknown> };
   estimatePose(canvas: HTMLCanvasElement, flip: boolean): Promise<EstimateResult>;
   addExample(label: number, x: Float32Array): Promise<void>;
+  prepare(): void;
   train(params: TrainParams, callbacks: TrainCallbacks): Promise<void>;
   stopTraining?(): Promise<void>;
   predict(x: Float32Array): Promise<ClassPrediction[]>;

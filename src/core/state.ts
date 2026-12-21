@@ -14,7 +14,7 @@ export interface AppState {
   bundleModel: { entries: Array<[string, Bytes]>; signature: string } | null;
   /** Name to save to after each successful training (URL option save=), or null. */
   autoSaveName: string | null;
-  /** TM Pose teachable model, created when the camera starts. */
+  /** TM Pose teachable model, shared by training and camera preview. */
   tp: TmPoseTeachable | null;
   running: boolean;
   trained: boolean;
@@ -84,7 +84,7 @@ export function colorOf(name: string): string {
   return c ? c.color : '#666';
 }
 
-/** The TM Pose runtime, or an error when the camera has not been started yet. */
+/** The TM Pose runtime, or an error if initialization has not completed. */
 export function requireTp(): TmPoseTeachable {
   if (!state.tp) throw new Error(t('export.notReady'));
   return state.tp;

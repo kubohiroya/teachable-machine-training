@@ -9,7 +9,7 @@ import { refresh } from '../ui/refresh';
 import { showBars } from '../ui/previewPanel';
 import { recordFrame, recLabel, stopRec } from './recording';
 import { currentCfg } from './settingsPanel';
-import { useFastestBackend } from '../core/backend';
+import { ensurePoseRuntime } from './poseRuntime';
 import { t } from '../i18n';
 
 /** The model that answers the preview: the trained one, or else the loaded one. */
@@ -76,15 +76,7 @@ async function startCameraInner(): Promise<void> {
     state.video = video;
     await new Promise<void>(resolve => { video.onloadedmetadata = () => resolve(); });
     await video.play();
-    await useFastestBackend();
-    state.tp = await tmPose.createTeachable({
-      labels: state.classes.map(c => c.name),
-      packageName: '@teachablemachine/pose',
-      packageVersion: '0.8.6',
-      tmVersion: '0.8.6',
-      tfjsVersion: tf.version.tfjs,
-      modelName: $<HTMLInputElement>('modelName').value || 'pose-model'
-    });
+    await ensurePoseRuntime();
     state.running = true;
     state.lastPoseAt = performance.now();
     $('camInfo').textContent = t('camera.running', { backend: tf.getBackend() });
@@ -171,7 +163,7 @@ async function tick(): Promise<void> {
       recLabel();   // also when no pose is found, so the button does not keep the countdown text
     }
   }
-  const { pose, posenetOutput } = await requireTp().estimatePose(viewCanvas, false);
+  const { pose = null, posenetOutput } = await requireTp().estimatePose(viewCanvas, false);
   drawPose(pose);
   if (state.framing) updateFraming(pose);
   if (pose && pose.score >= MIN_CONF) {
