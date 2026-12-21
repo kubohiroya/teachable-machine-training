@@ -23,7 +23,8 @@ function readFields(): Cfg {
     poseOnly: $<HTMLInputElement>('cfgPoseOnly').checked,
     delay: $<HTMLInputElement>('cfgDelay').value,
     fps: $<HTMLInputElement>('cfgFps').value,
-    count: $<HTMLInputElement>('cfgCount').value
+    count: $<HTMLInputElement>('cfgCount').value,
+    faceOpacity: $<HTMLInputElement>('cfgFaceOpacity').value
   });
 }
 
@@ -32,6 +33,8 @@ export function setFields(v: Cfg): void {
   $<HTMLInputElement>('cfgFps').value = String(v.fps);
   $<HTMLInputElement>('cfgCount').value = v.count ? String(v.count) : '';
   $<HTMLInputElement>('cfgPoseOnly').checked = v.poseOnly !== false;
+  $<HTMLInputElement>('cfgFaceOpacity').value = String(v.faceOpacity);
+  $('cfgFaceOpacityValue').textContent = v.faceOpacity + '%';
 }
 
 export function renderCfg(): void {
@@ -77,15 +80,16 @@ export function initSettings(fromUrl: RawCfg = {}): void {
     const key = $<HTMLSelectElement>('preset').value;
     if (!(key in PRESETS)) return;   // custom: keep the current values
     const p = PRESETS[key as PresetKey];
-    // a preset keeps the 'poseOnly' choice the user made
-    state.cfg = { ...p, poseOnly: currentCfg().poseOnly };
+    // a preset keeps the 'poseOnly' and face-mark choices the user made
+    state.cfg = { ...p, poseOnly: currentCfg().poseOnly, faceOpacity: currentCfg().faceOpacity };
     setFields(currentCfg());
     renderCfg();
   });
 
-  (['cfgDelay', 'cfgFps', 'cfgCount', 'cfgPoseOnly'] as const).forEach(id => {
+  (['cfgFaceOpacity', 'cfgDelay', 'cfgFps', 'cfgCount', 'cfgPoseOnly'] as const).forEach(id => {
     $(id).addEventListener('input', () => {
       state.cfg = readFields();
+      $('cfgFaceOpacityValue').textContent = currentCfg().faceOpacity + '%';
       renderCfg();
     });
     $(id).addEventListener('change', () => setFields(currentCfg()));   // normalise out-of-range input

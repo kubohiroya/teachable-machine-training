@@ -26,6 +26,9 @@
         <span id="camInfo" class="muted"></span>
       </div>
       <div id="cfgPanel" class="cfg part-settings" hidden>
+        <div class="field"><label for="cfgFaceOpacity" data-i18n="camera.faceOpacity"></label>
+          <span class="fieldinline"><input type="range" id="cfgFaceOpacity" min="0" max="100" step="5" class="range"><output id="cfgFaceOpacityValue" for="cfgFaceOpacity" class="range-value"></output></span>
+        </div>
         <div class="field"><span data-i18n="camera.preset"></span>
           <select id="preset" data-i18n-aria-label="camera.preset">
             <option value="std" data-i18n="camera.presetStd"></option>

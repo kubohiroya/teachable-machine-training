@@ -91,6 +91,8 @@ summary{cursor:pointer;color:var(--sub);font-size:.9rem}
 .name-input{flex:1;width:auto}
 .cfg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}
 .cfg select,.cfg input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);width:150px}
+.cfg input.range{width:110px;padding:0;border:0;background:none;accent-color:var(--accent, #0af)}
+.range-value{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
 #status{font-size:.9rem;color:var(--sub);margin-top:10px;min-height:1.2em}
 
 .cfgrow{display:flex;gap:12px 16px;flex-wrap:wrap;align-items:center;font-size:.9rem}

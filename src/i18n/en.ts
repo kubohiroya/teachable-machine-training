@@ -12,6 +12,7 @@ export const en: Record<keyof typeof ja, string> = {
   'camera.start': 'Start camera',
   'camera.stop': 'Stop camera',
   'camera.settings': 'Capture settings',
+  'camera.faceOpacity': 'Opacity of the eye, nose and ear marks',
   'camera.preset': 'Value set',
   'camera.presetStd': 'Standard (3 s, 2 FPS, 20 frames)',
   'camera.presetFast': 'Quick (1 s, 3 FPS, 15 frames)',

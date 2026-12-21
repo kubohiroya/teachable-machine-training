@@ -2,7 +2,10 @@
 import { PRESETS, type PresetKey } from './constants';
 import type { Cfg } from './types';
 
-export const DEFAULT_CFG: Cfg = { ...PRESETS.std, poseOnly: true };
+/** Opacity (%) of the nose, eye and ear marks on the camera preview, unless the user sets another. */
+export const DEFAULT_FACE_OPACITY = 10;
+
+export const DEFAULT_CFG: Cfg = { ...PRESETS.std, poseOnly: true, faceOpacity: DEFAULT_FACE_OPACITY };
 
 /** Number clamped to [min, max]; the default when the value is not a number. */
 export function num(v: string | number | null | undefined, min: number, max: number, def: number): number {
@@ -23,6 +26,7 @@ export interface RawCfg {
   fps?: string | number | null;
   count?: string | number | null;
   poseOnly?: unknown;
+  faceOpacity?: string | number | null;
 }
 
 export function normalizeCfg(raw: RawCfg): Cfg {
@@ -30,7 +34,8 @@ export function normalizeCfg(raw: RawCfg): Cfg {
     delay: num(raw.delay, 0, 30, 5),
     fps: num(raw.fps, 0.1, 10, 0.5),
     count: countOf(raw.count),
-    poseOnly: raw.poseOnly !== false
+    poseOnly: raw.poseOnly !== false,
+    faceOpacity: Math.round(num(raw.faceOpacity, 0, 100, DEFAULT_FACE_OPACITY))
   };
 }
 
