@@ -22,12 +22,16 @@ export interface ClassItem {
   counter?: HTMLElement;
 }
 
-/** Capture settings: start delay (s), frames per second, frames per press (0 = hold to record). */
+/**
+ * Capture settings: start delay (s), frames per second, frames per press (0 = hold to record),
+ * and how opaque (0-100 %) the nose, eye and ear marks are on the camera preview.
+ */
 export interface Cfg {
   delay: number;
   fps: number;
   count: number;
   poseOnly: boolean;
+  faceOpacity: number;
 }
 
 /** One press of the record button while recording. */

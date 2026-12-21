@@ -148,9 +148,6 @@ function drawFrame(): void {
   ctx.restore();
 }
 
-/** Opacity of the nose, eye and ear dots on the camera preview: 90% transparent, so they do not hide the face. */
-const FACE_GUIDE_ALPHA = 0.1;
-
 /** Draws the pose on the skeleton layer (cleared when no pose was found). */
 function drawPose(pose: Pose | null): void {
   const S = viewCanvas.width;
@@ -163,7 +160,7 @@ function drawPose(pose: Pose | null): void {
   drawSkeleton(ctx, i => {
     const k = kp[i];
     return k ? [k.position.x, k.position.y, k.score] : [0, 0, 0];
-  }, S, FACE_GUIDE_ALPHA);
+  }, S, currentCfg().faceOpacity / 100);   // the nose, eye and ear marks, as opaque as set in ⚙️
 }
 
 /** Frame loop: record while the button is held, preview predictions after training. */

@@ -10,6 +10,7 @@ export const ja = {
   'camera.start': 'カメラを開始',
   'camera.stop': 'カメラを停止',
   'camera.settings': '撮影の設定',
+  'camera.faceOpacity': '目・鼻・耳のマークを表示する濃さ',
   'camera.preset': '値のセット',
   'camera.presetStd': '標準（3秒・2FPS・20枚）',
   'camera.presetFast': 'すばやく（1秒・3FPS・15枚）',
