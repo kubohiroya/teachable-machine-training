@@ -53,8 +53,8 @@ export function recLabel(): void {
 function normalizedKeypoints(kp: Keypoint[], S: number): Float32Array {
   const out = new Float32Array(51);
   kp.forEach((k, i) => {
-    out[i * 3] = k.x / S;
-    out[i * 3 + 1] = k.y / S;
+    out[i * 3] = k.position.x / S;
+    out[i * 3 + 1] = k.position.y / S;
     out[i * 3 + 2] = k.score;
   });
   return out;
