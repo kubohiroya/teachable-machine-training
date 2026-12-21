@@ -63,6 +63,12 @@ h1{font-size:1.25rem;margin:0 0 14px}
 .ghost{border:0;background:none;color:var(--acc);font:inherit;cursor:pointer;padding:8px 10px}
 #previewBtn[aria-pressed="true"]{background:var(--acc);color:#fff;border-color:var(--acc)}
 #previewBtn:disabled{opacity:.4}
+#previewHelp{flex:1 1 14rem}
+#modelData{border-top:1px solid var(--line);padding-top:12px}
+#modelData summary{color:var(--fg);font-weight:600;line-height:1.5}
+#modelData .fieldinline{max-width:100%;flex-wrap:wrap}
+#modelData :is(input,select){max-width:100%}
+#stepPreview #status:empty{display:none}
 .link{border:0;background:none;color:var(--acc);font:inherit;cursor:pointer;padding:4px 2px}
 .link.danger{color:var(--rec)}
 button:disabled{opacity:.4;cursor:default}

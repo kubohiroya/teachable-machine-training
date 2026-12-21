@@ -10,6 +10,7 @@ export function applyLaunchUi(launch: LaunchParams): void {
   if (launch.hide.includes('save')) {
     // without the save fields, the single button writes the three model files
     $<HTMLSelectElement>('optDest').value = 'download';
+    if (launch.hide.includes('project')) $('saveHelp').textContent = t('save.modelFilesHelp');
   }
   if (launch.hide.includes('samples')) {
     $('dlgClearAll').textContent = t('dlg.retake');
