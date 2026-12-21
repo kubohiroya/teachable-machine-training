@@ -4,6 +4,7 @@ import { state } from '../core/state';
 import { $ } from './dom';
 import { renderSamples } from './samplesDialog';
 import { syncPreviewPanel } from './previewPanel';
+import { syncCaptureStrip } from './captureStrip';
 import { t } from '../i18n';
 
 export function refresh(): void {
@@ -19,6 +20,7 @@ export function refresh(): void {
   if (!canPreview) state.previewOn = false;
   $('previewBtn').setAttribute('aria-pressed', String(state.previewOn));
   syncPreviewPanel();
+  syncCaptureStrip();
   if (state.dlgClass && !$('samplesDlg').hidden) renderSamples();
   saveLocal();
 }

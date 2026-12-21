@@ -154,6 +154,8 @@ export const en: Record<keyof typeof ja, string> = {
   'dlg.retake': 'Retake',
   'dlg.deleteClass': '🗑️ Delete this class',
   'dlg.close': 'Close',
+  'capture.title': 'Captured: {name} ({n})',
+  'capture.hide': 'Hide',
   'dlg.hintHold': 'Captures while the button is held. Captured poses appear below.',
   'dlg.hintCount': 'One press captures {n} frames automatically. Press again during capture to stop early. Captured poses appear below.',
   'dlg.deleteSelectedAsk': 'Delete the {n} selected samples?',

@@ -152,6 +152,8 @@ export const ja = {
   'dlg.retake': '撮り直す',
   'dlg.deleteClass': '🗑️ このクラスを削除',
   'dlg.close': '閉じる',
+  'capture.title': '撮影した画像：{name}（{n}枚）',
+  'capture.hide': '隠す',
   'dlg.hintHold': '押している間、撮影します。撮影したポーズは下に並びます。',
   'dlg.hintCount': '1回押すと{n}枚を自動で撮影します。撮影中にもう1回押すと途中で止まります。撮影したポーズは下に並びます。',
   'dlg.deleteSelectedAsk': '選んだ {n} サンプルを削除します。',
