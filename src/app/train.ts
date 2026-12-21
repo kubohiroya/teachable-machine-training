@@ -1,5 +1,6 @@
 // Training: turns the recorded samples into examples, trains the classifier, and offers a preview.
-import { requireTp, state } from '../core/state';
+import { state } from '../core/state';
+import { ensurePoseRuntime } from './poseRuntime';
 import { messageOf } from '../core/errors';
 import { $, setStatus } from '../ui/dom';
 import { nextFrame, setBusy } from '../ui/busy';
@@ -22,10 +23,13 @@ export async function train(): Promise<void> {
   prow.hidden = false;
   cbtn.hidden = false;
   cbtn.disabled = false;
+  setStatus('');
+  ptxt.textContent = '';
+  prog.removeAttribute('value');
   $('trainInfo').textContent = t('train.running');
   try {
     await nextFrame();
-    const tp = requireTp();
+    const tp = await ensurePoseRuntime();
     tp.examples = [];
     tp.setLabels(state.classes.map(c => c.name));
     // stage 1: turn the recorded samples into training examples (cancellable between samples)
@@ -55,6 +59,8 @@ export async function train(): Promise<void> {
       prog.max = epochs;
       prog.value = 0;
       ptxt.textContent = t('train.epoch', { done: 0, total: epochs });
+      // TM Pose otherwise reuses the first prepared dataset across training runs.
+      tp.prepare();
       await tp.train({
         denseUnits: +$<HTMLInputElement>('units').value || 100,
         epochs,
@@ -74,7 +80,7 @@ export async function train(): Promise<void> {
         prog.value = epochs;
         ptxt.textContent = t('train.done');
         // nothing is written automatically: 「プレビュー」 checks the model, 「書き出し」 in step 4 saves it
-        $('trainInfo').textContent = t('train.doneInfo');
+        $('trainInfo').textContent = t(state.running ? 'train.doneInfo' : 'train.doneWithoutCamera');
         // URL option save=<name>: write the model to IndexedDB under that name
         if (state.autoSaveName) {
           try {

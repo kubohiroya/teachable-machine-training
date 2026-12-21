@@ -11,8 +11,10 @@ export function refresh(): void {
     if (c.nameEl) c.nameEl.textContent = c.name;
     if (c.counter) c.counter.textContent = t('classes.count', { n: c.samples.length });
   });
-  const ready = state.classes.length >= 2 && state.classes.every(c => c.samples.length > 0);
-  $<HTMLButtonElement>('trainBtn').disabled = !ready;
+  // TM Pose reserves at least one validation example from each class.
+  const ready = state.classes.length >= 2 && state.classes.every(c => c.samples.length >= 2);
+  const trainBtn = $<HTMLButtonElement>('trainBtn');
+  trainBtn.disabled = !ready || trainBtn.getAttribute('aria-busy') === 'true';
   $<HTMLButtonElement>('exportBtn').disabled = !state.trained;
   const canPreview = state.trained || state.loaded !== null;
   $<HTMLButtonElement>('previewBtn').disabled = !canPreview;
