@@ -43,12 +43,21 @@
       <div id="camRow" style="margin-top:12px">
       <div id="viewWrap">
         <canvas id="view"></canvas>
+        <canvas id="poseLayer"></canvas>
         <canvas id="sampleView" hidden></canvas>
         <div id="sampleAt" hidden></div>
         <div id="hint" data-i18n="camera.hintStart"></div>
         <div id="countdown" hidden></div>
       </div>
       <div id="pvPanel" hidden><div id="pvList"></div></div>
+      </div>
+      <div id="capStrip" hidden>
+        <div class="cap-head">
+          <i class="dot" id="capDot"></i>
+          <span id="capTitle" class="muted"></span>
+          <button id="capClose" class="link" type="button" data-i18n="capture.hide"></button>
+        </div>
+        <div id="capList"></div>
       </div>
     </section>
   </div>

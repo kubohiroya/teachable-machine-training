@@ -1,5 +1,5 @@
 // Camera: start and stop, the frame loop that draws the mirrored square and the skeleton, and the hint line.
-import { EDGES, MIN_CONF } from '../core/constants';
+import { MIN_CONF } from '../core/constants';
 import { colorOf, requireTp, state } from '../core/state';
 import type { ClassPrediction, Pose } from '../core/types';
 import { messageOf } from '../core/errors';
@@ -8,6 +8,7 @@ import { setBusy } from '../ui/busy';
 import { lockStep1 } from '../ui/layout';
 import { refresh } from '../ui/refresh';
 import { showBars } from '../ui/previewPanel';
+import { drawSkeleton } from '../ui/thumbs';
 import { recordFrame, recLabel, stopRec } from './recording';
 import { currentCfg } from './settingsPanel';
 import { ensurePoseRuntime } from './poseRuntime';
@@ -31,6 +32,17 @@ function updateFraming(pose: Pose | null): void {
 
 /** The square the model sees (the centre of the camera image, mirrored). */
 export const viewCanvas = $<HTMLCanvasElement>('view');
+
+/**
+ * The skeleton, on its own canvas over the camera image. The view canvas is redrawn from the video on every
+ * animation frame, so a skeleton drawn into it would be wiped before the browser shows it; it would also end up
+ * in what the model and the sample photos see.
+ */
+const poseLayer = $<HTMLCanvasElement>('poseLayer');
+
+function clearPoseLayer(): void {
+  poseLayer.getContext('2d')?.clearRect(0, 0, poseLayer.width, poseLayer.height);
+}
 
 function viewCtx(): CanvasRenderingContext2D {
   const c = viewCanvas.getContext('2d');
@@ -112,6 +124,7 @@ export function stopCamera(): void {
   const ctx = viewCtx();
   ctx.fillStyle = '#111';
   ctx.fillRect(0, 0, viewCanvas.width, viewCanvas.height);
+  clearPoseLayer();
   setHint(t('camera.hintStart'), '');
   $('camInfo').textContent = t('camera.stopped');
   $<HTMLButtonElement>('startBtn').hidden = false;
@@ -135,24 +148,19 @@ function drawFrame(): void {
   ctx.restore();
 }
 
+/** Draws the pose on the skeleton layer (cleared when no pose was found). */
 function drawPose(pose: Pose | null): void {
+  const S = viewCanvas.width;
+  if (poseLayer.width !== S) { poseLayer.width = S; poseLayer.height = S; }
+  const ctx = poseLayer.getContext('2d');
+  if (!ctx) return;
+  ctx.clearRect(0, 0, S, S);
   if (!pose) return;
-  const ctx = viewCtx();
   const kp = pose.keypoints;
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = '#0af';
-  for (const [a, b] of EDGES) {
-    const p = kp[a], q = kp[b];
-    if (p && q && p.score >= MIN_CONF && q.score >= MIN_CONF) {
-      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
-    }
-  }
-  ctx.fillStyle = '#ff0';
-  for (const k of kp) {
-    if (k.score >= MIN_CONF) {
-      ctx.beginPath(); ctx.arc(k.x, k.y, 6, 0, Math.PI * 2); ctx.fill();
-    }
-  }
+  drawSkeleton(ctx, i => {
+    const k = kp[i];
+    return k ? [k.x, k.y, k.score] : [0, 0, 0];
+  }, S);
 }
 
 /** Frame loop: record while the button is held, preview predictions after training. */

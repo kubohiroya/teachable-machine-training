@@ -4,6 +4,7 @@ import type { ClassItem, Keypoint, Pose } from '../core/types';
 import { $ } from '../ui/dom';
 import { refresh } from '../ui/refresh';
 import { hideSampleOverlay, renderSamples } from '../ui/samplesDialog';
+import { addToCaptureStrip, beginCaptureStrip } from '../ui/captureStrip';
 import { setCountdown, setHint, startCamera, viewCanvas } from './camera';
 import { currentCfg } from './settingsPanel';
 import { t } from '../i18n';
@@ -18,6 +19,7 @@ export async function startRec(c: ClassItem | null): Promise<void> {
   hideSampleOverlay();
   renderSamples();
   state.recording = c;
+  beginCaptureStrip(c);
   const cf = currentCfg();
   state.recSession = { armedAt: performance.now(), captured: 0, last: 0, count: cf.count, handsFree: cf.count >= 1 };
   $('dlgRec').classList.add('on');
@@ -58,7 +60,7 @@ function normalizedKeypoints(kp: Keypoint[], S: number): Float32Array {
   return out;
 }
 
-/** Small JPEG of the frame, stored with the sample so it shows the pose photo. */
+/** Small JPEG of the camera frame (without the skeleton, which is drawn from the keypoints when shown). */
 function snapshot(): string {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -79,12 +81,14 @@ export function recordFrame(pose: Pose | null, posenetOutput: Float32Array): voi
   } else if (s.count === 0 || s.captured < s.count) {
     if (now - s.last >= 1000 / c.fps && posenetOutput) {
       state.trained = false;
-      rec.samples.push({
+      const sample = {
         x: new Float32Array(posenetOutput),
         kp: pose ? normalizedKeypoints(pose.keypoints, viewCanvas.width) : new Float32Array(51),
         img: snapshot(),
         at: Date.now()
-      });
+      };
+      rec.samples.push(sample);
+      addToCaptureStrip(sample);
       s.captured++;
       s.last = now;
       refresh();
