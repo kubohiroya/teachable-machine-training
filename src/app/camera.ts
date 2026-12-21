@@ -4,6 +4,7 @@ import { colorOf, requireTp, state } from '../core/state';
 import type { ClassPrediction, Pose } from '../core/types';
 import { messageOf } from '../core/errors';
 import { $ } from '../ui/dom';
+import { setBusy } from '../ui/busy';
 import { lockStep1 } from '../ui/layout';
 import { refresh } from '../ui/refresh';
 import { showBars } from '../ui/previewPanel';
@@ -78,6 +79,8 @@ async function startCameraInner(): Promise<void> {
     await video.play();
     await ensurePoseRuntime();
     state.running = true;
+    framingOk = null;
+    $('previewHelp').textContent = t('preview.help');
     state.lastPoseAt = performance.now();
     $('camInfo').textContent = t('camera.running', { backend: tf.getBackend() });
     $('startBtn').hidden = true;
@@ -85,20 +88,27 @@ async function startCameraInner(): Promise<void> {
     state.loopToken++;
     requestAnimationFrame(tick);
   } catch (e) {
+    releaseVideo();
     $('camInfo').textContent = t('camera.failed', { message: messageOf(e) });
     $<HTMLButtonElement>('startBtn').disabled = false;
   }
 }
 
-export function stopCamera(): void {
-  state.running = false;
-  state.loopToken++;
-  stopRec();
+function releaseVideo(): void {
   const video = state.video;
   if (video && video.srcObject) {
     (video.srcObject as MediaStream).getTracks().forEach(track => track.stop());
     video.srcObject = null;
   }
+  state.video = null;
+}
+
+export function stopCamera(): void {
+  state.running = false;
+  state.previewOn = false;
+  state.loopToken++;
+  stopRec();
+  releaseVideo();
   const ctx = viewCtx();
   ctx.fillStyle = '#111';
   ctx.fillRect(0, 0, viewCanvas.width, viewCanvas.height);
@@ -188,7 +198,30 @@ async function tick(): Promise<void> {
   if (state.running && my === state.loopToken) requestAnimationFrame(tick);
 }
 
+async function togglePreview(): Promise<void> {
+  const button = $<HTMLButtonElement>('previewBtn');
+  const help = $('previewHelp');
+  help.textContent = t('preview.help');
+  if (!state.running) {
+    button.disabled = true;
+    setBusy(button, true);
+    help.textContent = t('camera.preparing');
+    try {
+      await startCamera();
+    } finally {
+      setBusy(button, false);
+      help.textContent = state.running ? t('preview.help') : $('camInfo').textContent;
+      refresh();
+    }
+    if (!state.running || button.disabled) return;
+  }
+  state.previewOn = !state.previewOn;
+  refresh();
+  if (state.previewOn) $('camCard').scrollIntoView({ block: 'nearest' });
+}
+
 export function initCamera(): void {
+  $('previewBtn').addEventListener('click', () => { void togglePreview(); });
   $('startBtn').addEventListener('click', () => { void startCamera(); });
   $('stopBtn').addEventListener('click', stopCamera);
 }
