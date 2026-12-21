@@ -78,6 +78,7 @@ export function recordFrame(pose: Pose | null, posenetOutput: Float32Array): voi
     setHint('', '');   // the countdown is drawn on the camera image instead
   } else if (s.count === 0 || s.captured < s.count) {
     if (now - s.last >= 1000 / c.fps && posenetOutput) {
+      state.trained = false;
       rec.samples.push({
         x: new Float32Array(posenetOutput),
         kp: pose ? normalizedKeypoints(pose.keypoints, viewCanvas.width) : new Float32Array(51),

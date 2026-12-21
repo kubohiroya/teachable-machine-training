@@ -12,9 +12,9 @@ export async function train(): Promise<void> {
   const trainBtn = $<HTMLButtonElement>('trainBtn');
   trainBtn.disabled = true;
   setBusy(trainBtn, true);
-  $<HTMLButtonElement>('exportBtn').disabled = true;
   state.trained = false;
   state.previewOn = false;
+  refresh();
   state.jobCancel = false;
   const prow = $('trainRow');
   const prog = $<HTMLProgressElement>('prog');
@@ -79,8 +79,7 @@ export async function train(): Promise<void> {
         state.trained = true;
         prog.value = epochs;
         ptxt.textContent = t('train.done');
-        // nothing is written automatically: 「プレビュー」 checks the model, 「書き出し」 in step 4 saves it
-        $('trainInfo').textContent = t(state.running ? 'train.doneInfo' : 'train.doneWithoutCamera');
+        $('trainInfo').textContent = t('train.doneInfo');
         // URL option save=<name>: write the model to IndexedDB under that name
         if (state.autoSaveName) {
           try {
@@ -116,9 +115,5 @@ export function initTraining(): void {
     $<HTMLButtonElement>('trainCancel').disabled = true;
     $('progTxt').textContent = t('train.cancelling');
     void state.tp?.stopTraining?.()?.catch(() => undefined);
-  });
-  $('previewBtn').addEventListener('click', () => {
-    state.previewOn = !state.previewOn;
-    refresh();
   });
 }

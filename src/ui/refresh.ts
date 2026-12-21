@@ -14,10 +14,13 @@ export function refresh(): void {
   // TM Pose reserves at least one validation example from each class.
   const ready = state.classes.length >= 2 && state.classes.every(c => c.samples.length >= 2);
   const trainBtn = $<HTMLButtonElement>('trainBtn');
-  trainBtn.disabled = !ready || trainBtn.getAttribute('aria-busy') === 'true';
-  $<HTMLButtonElement>('exportBtn').disabled = !state.trained;
-  const canPreview = state.trained || state.loaded !== null;
-  $<HTMLButtonElement>('previewBtn').disabled = !canPreview;
+  const training = trainBtn.getAttribute('aria-busy') === 'true';
+  trainBtn.disabled = !ready || training;
+  const exportBtn = $<HTMLButtonElement>('exportBtn');
+  exportBtn.disabled = training || !state.trained || exportBtn.getAttribute('aria-busy') === 'true';
+  const canPreview = !training && (state.trained || state.loaded !== null);
+  const preview = $<HTMLButtonElement>('previewBtn');
+  preview.disabled = !canPreview || preview.getAttribute('aria-busy') === 'true';
   if (!canPreview) state.previewOn = false;
   $('previewBtn').setAttribute('aria-pressed', String(state.previewOn));
   syncPreviewPanel();

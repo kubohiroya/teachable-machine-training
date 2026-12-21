@@ -32,6 +32,7 @@ export function renderClasses(): void {
 }
 
 export function addClass(): void {
+  state.trained = false;
   state.classes.push({
     name: t('classes.name', { n: state.classes.length + 1 }),
     samples: [],
